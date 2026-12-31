@@ -88,8 +88,8 @@ Nothing in `.cockpit/` is imported by the host application, so it stays out of t
 Builds and refreshes the architecture model.
 
 1. The framework adapter lists routes and layouts.
-2. Static analysis of the TypeScript source follows the components each route renders, including components loaded with `next/dynamic` or `React.lazy`, and identifier aliases such as `const Slot = Promo`.
-3. Filtering keeps meaningful components. By default these are exported components defined in the host project. UI library primitives, providers, non-visual helpers and small internal helper components are left out unless metadata includes them.
+2. Static analysis of the TypeScript source follows the components each route renders, including components loaded with `next/dynamic` or `React.lazy`, identifier aliases such as `const Slot = Promo`, and components defined with `React.forwardRef` or `React.memo`. A local alias whose type is a host component is followed to that component.
+3. Filtering keeps meaningful components. By default these are exported components defined in the host project. UI library primitives under `components/ui`, providers, non-visual helpers and small internal helper components are left out unless metadata includes them. A local alias whose type is a component from a library is omitted rather than marked uncertain.
 4. A local PascalCase JSX tag that cannot be resolved to a component, or a route file that cannot be read, is added as an uncertain node. Metadata can confirm that node, hide it, or reparent it. Confirming or correcting it writes a design-line revision.
 5. Metadata also adds, hides or renames nodes.
 6. The result is compared with the previous model so that existing nodes keep their identity.
@@ -210,6 +210,7 @@ The framework adapter mounts a preview route inside the render workspace only. T
 - A shared wrapper harness can supply app-wide providers and global styles.
 - If no harness exists and the component needs props, the cockpit generates one from the component's TypeScript types, with sample values for required props. A generated harness is rewritten when the types change. A harness written by the agent or the designer is left unchanged.
 - If no harness exists, the service tries to render the component with no props. If that fails, the preview is marked unavailable and the agent can be asked to write a harness.
+- If the isolated component renders nothing, the preview is unavailable with that reason. If it renders only visually hidden content, the preview is unavailable as visually hidden.
 - Harnesses written by the agent are saved on the design line, so every variation of a node is rendered with the same harness. Generated harnesses live in the render workspace and are not a design revision.
 - A harness is `.cockpit/previews/<ComponentName>.tsx`, or `<source-file-slug>-<ComponentName>.tsx` when two components share a name, and its default export is rendered.
 - Sample parameters for dynamic routes are listed under `routeParams` in `.cockpit/architecture.json`.
@@ -218,7 +219,7 @@ Using the host's own Next.js dev server keeps server components, styling and bui
 
 ### 8.4 Capture
 
-A headless browser, Playwright with Chromium or an installed Google Chrome, loads the preview at the chosen viewport, waits for it to settle and takes a screenshot. Component previews are cropped to the component. The default viewport is 1280 × 800. Tablet is 768 × 1024 and Mobile is 390 × 844. For hover, focus, active and disabled, the capture applies that interaction before the screenshot. On a page, hover and active are applied to the controls and hover-styled elements outside page navigation. Focus uses the first control outside page navigation. For loading, empty and error, the capture marks the page with that state so the rendered implementation can show it.
+A headless browser, Playwright with Chromium or an installed Google Chrome, loads the preview at the chosen viewport, waits for it to settle and takes a screenshot. Settlement uses the default motion preference, then waits for fonts, images, busy indicators, client entrance effects and entrance animations so the capture matches the rendered page. Component previews are cropped to the visible component. The preview root is given the viewport height so fixed or otherwise out-of-flow content can be captured. Content that is clipped, fully transparent or otherwise visually hidden is not treated as a capture. The default viewport is 1280 × 800. Tablet is 768 × 1024 and Mobile is 390 × 844. For hover, focus, active and disabled, the capture applies that interaction before the screenshot. On a page, hover and active are applied to the controls and hover-styled elements outside page navigation. Focus uses the first control outside page navigation. For loading, empty and error, the capture marks the page with that state so the rendered implementation can show it. Canvas cards fit the whole capture inside the card. A change to capture settlement or measurement recaptures cached previews.
 
 The service records errors from the page and uses them to set fidelity. An unexpected capture failure is retried once.
 

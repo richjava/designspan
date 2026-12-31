@@ -119,7 +119,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 | `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status |
 | `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived |
 | `TreeEdge` | Connections between cards |
-| `PreviewImage` | A capture with loading, stale and unavailable states |
+| `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit |
 | `BuildingEffect` | Shimmer, border glow and sketch outline for a card that is being built |
 | `OutlineSearch` | Search that jumps to a node by name or path |
 | `OutlineTree` | The navigation outline. Row names include working, uncertain, unavailable and variation status |
@@ -149,7 +149,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 ## 6. Canvas styling
 
 - The canvas background is a flat neutral with a subtle dot grid.
-- Node cards have a surface background, a 1px border and the node name above the preview.
+- Node cards have a surface background, a 1px border and the node name above the preview. The preview shows the whole capture.
 - The selected card has a 2px accent outline.
 - Other visible usages of a selected shared component have a 1px accent border.
 - Variation cards and their connections use the `variation` colour, with dashed connections.

@@ -9,7 +9,12 @@ import { ensureGeneratedHarnesses, harnessFor } from "./harness";
 import type { Fidelity, LivePreview, PreviewState } from "./types";
 import { DEFAULT_VIEWPORT, viewportKey, type ViewportSize } from "./viewport";
 import { applyPreviewState } from "./apply-state";
+import { isClipCaptureError, measureComponentPreview } from "./measure";
+import { settlePreview } from "./settle";
 import { parseNodeState, type NodeState } from "../variations/states";
+
+export { settlePreview } from "./settle";
+export { measureComponentPreview } from "./measure";
 
 const hash = (s: string) => createHash("sha1").update(s).digest("hex").slice(0, 16);
 
@@ -176,7 +181,7 @@ export class PreviewService {
   private key(node: ArchitectureNode, revision = this.revision, viewport: ViewportSize = DEFAULT_VIEWPORT, state: NodeState = "default") {
     const subject = node.type === "component" ? (node.definition?.id ?? node.id) : node.id;
     const focus = parseNodeState(state);
-    return hash(`${revision}|${subject}|isolated|${viewportKey(viewport)}${focus === "default" ? "" : `|${focus}`}`);
+    return hash(`${revision}|${subject}|isolated|${viewportKey(viewport)}${focus === "default" ? "" : `|${focus}`}|capture-4`);
   }
 
   private metaFile(node: ArchitectureNode, revision = this.revision, viewport: ViewportSize = DEFAULT_VIEWPORT, state: NodeState = "default") {
@@ -336,15 +341,13 @@ export class PreviewService {
         this.setupError = error as Error;
         throw error;
       });
-      const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+      const page = await browser.newPage({ viewport });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       try {
         const res = await page.goto(this.server!.url + target, { waitUntil: "load", timeout: 60_000 });
         if (!res || res.status() >= 400) return fail(isComponent ? "This component needs a preview harness." : `The page returned status ${res?.status()}.`);
-        await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
-        await page.addStyleTag({ content: this.options.adapter.captureStyles });
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await settlePreview(page, this.options.adapter.captureStyles);
         const file = path.join(this.options.cacheDir, image);
         let fidelity: Fidelity = "route";
         if (isComponent) {
@@ -354,7 +357,7 @@ export class PreviewService {
             if (i > 20) return fail("The preview did not load the current design.");
             await page.waitForTimeout(150);
             await page.reload({ waitUntil: "load" });
-            await page.addStyleTag({ content: this.options.adapter.captureStyles });
+            await settlePreview(page, this.options.adapter.captureStyles);
           }
           await el.evaluate((root: HTMLElement) => {
             for (let n: HTMLElement | null = root; n && n !== document.body; n = n.parentElement) {
@@ -368,14 +371,19 @@ export class PreviewService {
             }
           });
           await applyPreviewState(page, state, isComponent);
-          const box = await el.evaluate((root: HTMLElement) => {
-            const rects = Array.from(root.children).map((c) => c.getBoundingClientRect()).filter((r) => r.width && r.height);
-            if (!rects.length) return null;
-            const x = Math.min(...rects.map((r) => r.left)), y = Math.min(...rects.map((r) => r.top));
-            return { x, y, width: Math.max(...rects.map((r) => r.right)) - x, height: Math.max(...rects.map((r) => r.bottom)) - y };
-          });
-          if (!box) return fail("This component rendered nothing visible.");
-          await page.screenshot({ path: file, clip: { ...box, height: Math.min(box.height, 1600) }, fullPage: true });
+          await el.evaluate((root: HTMLElement, minHeight: number) => {
+            root.style.minHeight = `${minHeight}px`;
+          }, viewport.height);
+          const measured = await measureComponentPreview(page);
+          if (measured.kind === "empty") return fail("This component rendered nothing visible.");
+          if (measured.kind === "hidden") return fail("This component is visually hidden.");
+          try {
+            await page.screenshot({ path: file, clip: { ...measured.box, height: Math.min(measured.box.height, 1600) }, fullPage: true });
+          } catch (error) {
+            const message = (error as Error).message;
+            if (isClipCaptureError(message)) return fail("This component is visually hidden.");
+            throw error;
+          }
           fidelity = harnessFor(this.options.workspace, node) || !node.definition!.needsProps ? "harnessed" : "partial";
         } else {
           await applyPreviewState(page, state, isComponent);

@@ -7,14 +7,14 @@ interface Props {
   id: string;
   name: string;
   preview?: PreviewState;
-  fit?: "cover" | "contain";
+  fit?: "contain" | "scale";
   onRetry: (id: string) => Promise<void>;
   onFix?: (id: string) => Promise<void>;
 }
 
 const needsAgent = (reason?: string) => !!reason && /harness|sample parameters|needs a preview/i.test(reason);
 
-export function PreviewImage({ id, name, preview, fit = "cover", onRetry, onFix }: Props) {
+export function PreviewImage({ id, name, preview, fit = "contain", onRetry, onFix }: Props) {
   if (preview?.image && preview.status !== "failed") {
     return (
       <div className="relative size-full">
@@ -23,7 +23,7 @@ export function PreviewImage({ id, name, preview, fit = "cover", onRetry, onFix 
           src={api.image(preview.image)}
           alt={`Preview of ${name}`}
           draggable={false}
-          className={fit === "cover" ? "preview-reveal size-full object-cover object-top-left" : "preview-reveal size-full object-scale-down p-2"}
+          className={fit === "scale" ? "preview-reveal size-full object-scale-down p-2" : "preview-reveal size-full object-contain object-top"}
         />
         {preview.status === "pending" && <div role="status" aria-label={`Updating preview of ${name}`} className="preview-loading absolute inset-0 opacity-50" />}
       </div>

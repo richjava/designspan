@@ -127,7 +127,7 @@ export function PreviewOverlay({ id, nodeId, title, model, context, viewport, pr
                   <div role="status" aria-label={`Loading live preview of ${title}`} className="preview-loading size-full" />
                 )
               ) : (
-                <PreviewImage id={id} name={title} preview={preview} fit="contain" onRetry={onRetry} onFix={onFix} />
+                <PreviewImage id={id} name={title} preview={preview} fit="scale" onRetry={onRetry} onFix={onFix} />
               )}
             </PreviewViewport>
           </div>

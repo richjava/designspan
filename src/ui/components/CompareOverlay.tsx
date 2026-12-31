@@ -69,7 +69,7 @@ export function CompareOverlay({ items, model, context, viewport, previews, onCo
                         id={item.id}
                         name={item.title}
                         preview={preview}
-                        fit="contain"
+                        fit="scale"
                         onRetry={(id) => onRetry(id, active, viewport)}
                         onFix={onFix}
                       />

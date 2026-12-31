@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { componentFunction } from "../architecture/component-decl";
 import type { ArchitectureModel, ArchitectureNode } from "../architecture/types";
 import { posixPath } from "../platform";
 
@@ -76,9 +77,12 @@ function propsFor(workspace: string, node: ArchitectureNode, checker: ts.TypeChe
       found = checker.getSignatureFromDeclaration(decl);
       return;
     }
-    if (ts.isVariableDeclaration(decl) && ts.isIdentifier(decl.name) && decl.name.text === def.exportName && decl.initializer && (ts.isArrowFunction(decl.initializer) || ts.isFunctionExpression(decl.initializer))) {
-      found = checker.getSignatureFromDeclaration(decl.initializer);
-      return;
+    if (ts.isVariableDeclaration(decl) && ts.isIdentifier(decl.name) && decl.name.text === def.exportName) {
+      const fn = componentFunction(decl);
+      if (fn) {
+        found = checker.getSignatureFromDeclaration(fn);
+        return;
+      }
     }
     ts.forEachChild(decl, visit);
   };
@@ -87,7 +91,8 @@ function propsFor(workspace: string, node: ArchitectureNode, checker: ts.TypeChe
     const symbol = checker.getSymbolAtLocation(source);
     const exported = symbol && checker.getExportsOfModule(symbol).find((item) => item.name === "default");
     const decl = exported?.valueDeclaration ?? exported?.declarations?.[0];
-    if (decl && (ts.isFunctionDeclaration(decl) || ts.isFunctionExpression(decl) || ts.isArrowFunction(decl))) found = checker.getSignatureFromDeclaration(decl);
+    const fn = decl && componentFunction(decl);
+    if (fn) found = checker.getSignatureFromDeclaration(fn);
   }
   const param = found?.parameters[0];
   if (!param) return "";

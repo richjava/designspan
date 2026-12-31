@@ -389,6 +389,31 @@ test("enlarged previews can switch to a live preview", async () => {
   cleanup();
 });
 
+test("page cards show the whole capture", async () => {
+  cleanup();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    previews: [{ nodeId: "page:/", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "r" }],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  const preview = await screen.findByRole("img", { name: "Preview of Home" });
+  expect(preview.className).toContain("object-contain");
+  expect(preview.className).not.toContain("object-cover");
+  cleanup();
+});
+
 test("two selected cards can be compared side by side", async () => {
   cleanup();
   const architecture = {

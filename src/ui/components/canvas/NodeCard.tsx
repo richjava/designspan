@@ -63,7 +63,7 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
         </BuildingEffect>
       ) : (
         <BuildingEffect building={building} selected={selected} related={related} sketch={building && !preview?.image}>
-          <PreviewImage id={node.id} name={path} preview={preview} fit={node.type === "component" ? "contain" : "cover"} onRetry={onRetry} onFix={onFix} />
+          <PreviewImage id={node.id} name={path} preview={preview} fit={node.type === "component" ? "scale" : "contain"} onRetry={onRetry} onFix={onFix} />
         </BuildingEffect>
       )}
       {!isRoot && node.children.length > 0 && (

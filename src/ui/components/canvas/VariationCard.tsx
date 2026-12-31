@@ -20,7 +20,7 @@ export interface VariationActions {
 export type VariationData = {
   variation: VariationView;
   preview?: PreviewState;
-  fit: "cover" | "contain";
+  fit: "contain" | "scale";
   actions: VariationActions;
   onRetry: (id: string) => Promise<void>;
 };

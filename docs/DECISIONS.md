@@ -261,7 +261,7 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** When discovery cannot confirm a relationship, the node stays in the tree and is marked uncertain. The designer can confirm or hide it from chat. The agent can confirm, hide or reparent it through metadata. Those corrections are design-line revisions, so they can be undone.
 - **Reason:** Incomplete discovery should be visible and correctable without requiring the designer to edit architecture files.
 - **Alternatives:** Omitting unresolved tags; requiring the agent to repair every uncertain node before the designer can continue.
-- **Consequences:** An uncertain component has no confirmed definition, so its preview stays unavailable until discovery or a harness can resolve it. Identifier aliases such as `const Slot = Promo` are followed so they are not marked uncertain.
+- **Consequences:** An uncertain component has no confirmed definition, so its preview stays unavailable until discovery or a harness can resolve it. Identifier aliases such as `const Slot = Promo` are followed so they are not marked uncertain. Components defined with `forwardRef` or `memo` are resolved. A local alias of a library component, such as an icon chosen from data, is omitted. A runtime lookup that cannot be pinned to a host or library component stays uncertain.
 
 ## DEC_029 --- Creating a missing page or component
 
@@ -586,3 +586,21 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** The previous blue accent did not match the logo. `#FF7059` on a white surface is below the contrast needed for text and focus indicators.
 - **Alternatives:** Keep the blue accent; use `#FF7059` unchanged in both themes.
 - **Consequences:** DEC_019 is superseded for the accent colour. The building animation uses the same accent tokens.
+
+## DEC_065 --- Captures keep the page's default appearance
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Preview capture uses the default motion preference and waits for fonts, images and entrance animations. Page and layout cards fit the whole capture inside the card. A capture-format marker in the cache key recaptures previews after this change.
+- **Reason:** Forcing reduced motion hid page content in apps that start an entrance at opacity 0 and then disable the animation. Cropping a 1280 × 800 capture into a taller card cut off the sides of the page.
+- **Alternatives:** Keep reduced motion and special-case hidden entrance styles; keep cropped card previews.
+- **Consequences:** Captures match the default rendered page. Designers see the full page or layout in the card, including images that belong to that page. Settlement also waits briefly for client effects that start an entrance after the first paint.
+
+## DEC_066 --- Isolated previews explain empty and hidden components
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Discovery resolves `forwardRef` and `memo` components so UI primitives under `components/ui` can be filtered, and it omits local aliases of library components. An isolated preview that renders nothing, or only visually hidden content, is unavailable with that reason. The capture cache key includes a new marker so existing captures are retaken.
+- **Reason:** Many projects define primitives with `forwardRef`, pick icons or other library components through local aliases, and include skip links or helpers that render nothing in isolation. Treating those as uncertain nodes or capture failures hides the real architecture and shows Playwright errors instead of a useful preview state.
+- **Alternatives:** Keep unresolved `forwardRef` tags as uncertain; screenshot clipped hidden content; special-case individual apps.
+- **Consequences:** Primitive filters apply to common component libraries. Cards say when a component has no visible isolated render. Isolated previews keep enough height for fixed content such as banners. A local runtime lookup that is not a library component remains uncertain.

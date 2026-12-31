@@ -107,7 +107,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
     handles: variationHandles,
     selected: p.id === selected || picked.has(p.id),
     ariaLabel: cardName(model, p.id, p.variation, previews[p.id]),
-    data: { variation: p.variation, preview: previews[p.id], fit: model.nodes[p.variation.nodeId]?.type === "component" ? "contain" : "cover", actions, onRetry },
+    data: { variation: p.variation, preview: previews[p.id], fit: model.nodes[p.variation.nodeId]?.type === "component" ? "scale" : "contain", actions, onRetry },
   } : {
     id: p.id,
     type: "card",

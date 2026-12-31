@@ -79,7 +79,7 @@ If the project is unsupported or the agent cannot be reached, the cockpit says w
 A node card shows:
 
 - The node's name.
-- Its preview.
+- Its preview, showing the whole capture inside the card.
 - A count of variations, when there are any.
 - A quiet indicator when the preview is partial, stale or unavailable.
 - An **Uncertain** indicator when discovery could not confirm the relationship.
@@ -314,7 +314,7 @@ A variation that changes shared tokens or design-system components carries a lab
 
 | Situation | Behaviour |
 |---|---|
-| Preview unavailable | The card says why and offers to have the agent fix the preview. A component that needs props gets a generated harness first. |
+| Preview unavailable | The card says why and offers to have the agent fix the preview. A component that needs props gets a generated harness first. A component that rendered nothing, or only visually hidden content, states that reason. |
 | Variation failed | The card offers Retry or Discard. Other work continues. |
 | Out-of-scope changes remain | After the agent has had one chance to correct them, the card carries a label listing what else changed. |
 | A variation changes the design system | The card carries a **Design system** label, and chat lists the files when that variation is selected. |

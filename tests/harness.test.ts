@@ -40,6 +40,29 @@ describe("generated harnesses", () => {
     expect(cardSource).toContain('"label":');
   });
 
+  it("writes sample props for a forwardRef component", () => {
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-harness-fwd-")));
+    for (const name of fs.readdirSync(fixture)) {
+      if (name === "node_modules" || name === ".next" || name === ".cockpit") continue;
+      fs.cpSync(path.join(fixture, name), path.join(dir, name), { recursive: true });
+    }
+    linkDirectory(path.join(fixture, "node_modules"), path.join(dir, "node_modules"));
+    fs.writeFileSync(
+      path.join(dir, "components/banner.tsx"),
+      `import { forwardRef } from "react";\nexport const Banner = forwardRef<HTMLDivElement, { title: string }>(function Banner({ title }, ref) {\n  return <div ref={ref}>{title}</div>;\n});\n`,
+    );
+    fs.writeFileSync(
+      path.join(dir, "app/page.tsx"),
+      `import { Header } from "@/components/header";\nimport { Banner } from "@/components/banner";\nimport { Statistics } from "@/components/statistics";\nimport { ProjectList } from "@/components/project-list";\nexport default function DashboardPage() {\n  return (\n    <>\n      <Header title="Dashboard" />\n      <Banner title="Hello" />\n      <Statistics />\n      <ProjectList />\n    </>\n  );\n}\n`,
+    );
+    const model = discoverArchitecture(dir, nextjs);
+    ensureGeneratedHarnesses(dir, model);
+    const banner = model.nodes["page://Banner"]!;
+    const file = harnessFor(dir, banner);
+    expect(file).toBeTruthy();
+    expect(fs.readFileSync(path.join(dir, file!), "utf8")).toContain("title=");
+  });
+
   it("leaves a custom harness in place", () => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-harness-")));
     for (const name of fs.readdirSync(fixture)) {

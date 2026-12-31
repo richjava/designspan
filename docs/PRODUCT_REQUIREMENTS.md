@@ -90,6 +90,8 @@ The architecture model contains meaningful design boundaries.
 
 - Nodes have a type, a stable identity, a name and a source location.
 - Ordinary DOM elements are not exposed as nodes.
+- Components wrapped in `forwardRef` or `memo` are discovered like other project components.
+- UI library primitives, and local aliases of library components such as icon values, are left out unless metadata includes them.
 - A developer or agent can hide a node or add an element node through metadata.
 
 ### REQ_007 --- Supplement discovery with metadata
@@ -133,6 +135,8 @@ Every preview is produced by running the actual implementation it represents.
 
 - Page previews use the application's real route where practical.
 - Component previews import and render the actual component.
+- A capture shows the settled page or component, including images and content that appear after entrance motion.
+- An isolated component that renders nothing, or only visually hidden content, is unavailable and states that reason.
 - Each preview records the implementation version it was produced from.
 
 ### REQ_012 --- Render components in isolation
@@ -151,6 +155,7 @@ Each preview carries a fidelity level.
 
 - The fidelity level is visible in the cockpit.
 - Partial and unavailable previews state the reason.
+- A component that renders nothing visible, or is visually hidden, reports that instead of a capture error.
 
 ### REQ_014 --- Keep previews current
 **Must · MVP · PP_001, PP_010**
