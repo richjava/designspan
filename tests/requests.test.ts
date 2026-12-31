@@ -22,16 +22,29 @@ const baseModel: ArchitectureModel = {
 let model: ArchitectureModel = baseModel;
 
 function fakeAgent(script: (tools: AgentStartOptions["tools"], prompt: string) => Promise<void>): AgentAdapter {
-  const session = (tools: AgentStartOptions["tools"]): AgentSession => ({
-    id: "agent-1",
-    async send(prompt, onEvent) {
-      onEvent({ type: "progress", text: "Working" });
-      await script(tools, prompt);
-      return { status: "finished", message: "Done." };
-    },
-    async cancel() {},
-    async dispose() {},
-  });
+  const session = (tools: AgentStartOptions["tools"]): AgentSession => {
+    let cancelled = false;
+    let release: (() => void) | undefined;
+    return {
+      id: "agent-1",
+      async send(prompt, onEvent) {
+        cancelled = false;
+        onEvent({ type: "progress", text: "Working" });
+        await Promise.race([
+          script(tools, prompt),
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+        ]);
+        return cancelled ? { status: "cancelled" } : { status: "finished", message: "Done." };
+      },
+      async cancel() {
+        cancelled = true;
+        release?.();
+      },
+      async dispose() {},
+    };
+  };
   return {
     id: "test",
     label: "Test",
@@ -104,8 +117,9 @@ describe("requests", () => {
     return requests;
   };
 
-  const idle = async () => {
-    for (let i = 0; i < 100 && requests.state().running; i++) await new Promise((r) => setTimeout(r, 20));
+  const idle = async (ms = 2000) => {
+    const steps = Math.ceil(ms / 20);
+    for (let i = 0; i < steps && requests.state().running; i++) await new Promise((r) => setTimeout(r, 20));
   };
 
   it("lets the agent edit the design through cockpit tools", async () => {
@@ -215,7 +229,7 @@ describe("requests", () => {
     await idle();
     expect(variations.open("card").map((v) => v.status)).toEqual(["candidate", "candidate"]);
     expect(variations.open("card").map((v) => v.report)).toEqual(["Two options are ready.", "Two options are ready."]);
-    expect(requests.state().messages.at(-1)?.text).toBe("Two options are ready.");
+    expect(requests.state().messages.at(-1)?.text).toBe("A: Compact, B: Wide are ready.");
   });
 
   it("refuses an exploration of the whole application", async () => {
@@ -254,8 +268,30 @@ describe("requests", () => {
     await idle();
     expect(variations.open("card").map((v) => v.status)).toEqual(["candidate", "candidate"]);
     expect(peak).toBe(2);
-    expect(requests.state().messages.at(-1)?.text).toBe("Two options are ready.");
+    expect(requests.state().messages.at(-1)?.text).toBe("A: Compact, B: Wide are ready.");
   });
+
+  it("finishes an exploration when a worker stays open after saving", async () => {
+    start(fakeAgent(async (tools, prompt) => {
+      const call = (name: string, args: Record<string, unknown> = {}) => tools.find((t) => t.name === name)!.execute(args);
+      const worker = prompt.match(/Implement only variation (\S+)/);
+      if (worker) {
+        const opened = (await call("open_workspace", { target: worker[1] })) as { path: string };
+        fs.writeFileSync(path.join(opened.path, "card.tsx"), `${worker[1]}\n`);
+        await call("finish_edit", { target: worker[1], summary: worker[1]! });
+        await new Promise((resolve) => {
+          setTimeout(resolve, 30_000).unref();
+        });
+      }
+      await call("create_exploration", { nodeId: "card", brief: "Options", names: ["Compact"] });
+      await call("report_result", { summary: "The cockpit will implement it." });
+    }));
+    await requests.send({ message: "Show me one option", scope: "card", kind: "explore", count: 1 });
+    await idle(12_000);
+    expect(variations.open("card")[0]?.status).toBe("candidate");
+    expect(requests.state().running).toBe(false);
+    expect(requests.state().messages.at(-1)?.text).toBe("A: Compact is ready.");
+  }, 15_000);
 
   it("asks the agent to correct out-of-scope files before finishing", async () => {
     start(fakeAgent(async (tools, prompt) => {
@@ -284,7 +320,7 @@ describe("requests", () => {
     await idle();
     expect(variations.open("card")[0]?.status).toBe("candidate");
     expect(variations.open("card")[0]?.outOfScope).toEqual([]);
-    expect(requests.state().messages.at(-1)?.text).toBe("One option is ready.");
+    expect(requests.state().messages.at(-1)?.text).toBe("A: Compact is ready.");
   });
 
   it("tells the designer when out-of-scope files remain after correction", async () => {

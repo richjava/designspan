@@ -80,7 +80,7 @@ export const grokBuild: AgentAdapter = {
   ready(projectDir) {
     const apiKey = readApiKey(projectDir);
     if (apiKey) return { apiKey };
-    return { unavailable: "Add a Grok Build API key as CURSOR_API_KEY in the environment or a .env file, then restart the cockpit." };
+    return { unavailable: "Add a Grok Build API key as CURSOR_API_KEY in the environment, a .env file, or a .env.local file, then restart the cockpit." };
   },
   failedAuth(message) {
     if (/auth|api key|unauthorized|401/i.test(message)) return "The Grok Build API key was not accepted. Check CURSOR_API_KEY and restart the cockpit.";

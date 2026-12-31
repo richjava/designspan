@@ -211,6 +211,7 @@ These send a request. Chat remains the main way to direct the agent.
 - The affected cards immediately enter the building animation described in section 8.1.
 - An exploration builds its variations in parallel.
 - The chat shows short progress updates.
+- When the request finishes, the building animation stops and the chat shows a brief summary of the outcome, including any variation that failed.
 - The designer can select and inspect other nodes.
 - Further requests can be sent while a request is running. They wait in a queue, keep the scope they were sent with, and start in order after the current request finishes.
 - A queued request can be removed before it starts.
@@ -252,7 +253,7 @@ The exact visual design will be refined during prototyping.
 
 ### 8.2 Card actions
 
-Hovering over or selecting a variation card reveals **Choose**, **Duplicate**, **Archive** and **Discard**.
+Hovering over or selecting a variation card reveals **Choose**, **Duplicate**, **Archive** and **Discard**. **Choose** is a regular button that hugs its label.
 
 **Duplicate** creates a copy of the variation beside the original and selects the copy, ready for the next request.
 

@@ -3,10 +3,13 @@ import os from "node:os";
 import path from "node:path";
 
 export function loadEnvFiles(projectDir: string) {
-  for (const file of [path.join(projectDir, ".env"), path.join(process.cwd(), ".env")]) {
-    try {
-      process.loadEnvFile(file);
-    } catch {}
+  const dirs = [...new Set([projectDir, process.cwd()])];
+  for (const dir of dirs) {
+    for (const name of [".env.local", ".env"]) {
+      try {
+        process.loadEnvFile(path.join(dir, name));
+      } catch {}
+    }
   }
 }
 

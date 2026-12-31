@@ -271,15 +271,15 @@ The first adapter uses the Grok Build TypeScript SDK, `@cursor/sdk`.
 - Its working directory is the folder that holds the cockpit's worktrees, so one conversation can work on the design line and on variations.
 - Cockpit operations are passed to the agent as in-process custom tools when the session is created or resumed.
 - The agent ID is stored so the conversation can be resumed.
-- The developer supplies a Grok Build API key. The key is read from `CURSOR_API_KEY` or a `.env` file and is never written into the project. `.env.example` lists this key with the keys for Claude Code and Codex.
+- The developer supplies a Grok Build API key. The key is read from `CURSOR_API_KEY` or a `.env.local` or `.env` file and is never written into the project. `.env.local` wins when both files are present. `.env.example` lists this key with the keys for Claude Code and Codex.
 
 ### 10.3.1 Claude Code adapter
 
-The Claude Code adapter uses `@anthropic-ai/claude-agent-sdk`. Cockpit operations are supplied as an in-process MCP server. The adapter uses `ANTHROPIC_API_KEY` from the environment or a `.env` file, or an existing Claude Code sign-in.
+The Claude Code adapter uses `@anthropic-ai/claude-agent-sdk`. Cockpit operations are supplied as an in-process MCP server. The adapter uses `ANTHROPIC_API_KEY` from the environment or a `.env.local` or `.env` file, or an existing Claude Code sign-in.
 
 ### 10.3.2 Codex adapter
 
-The Codex adapter uses `@openai/codex-sdk`. Each session hosts a loopback MCP server for the cockpit operations, because Codex reaches tools through MCP. The adapter uses `CODEX_API_KEY` or `OPENAI_API_KEY` from the environment or a `.env` file, or an existing Codex sign-in.
+The Codex adapter uses `@openai/codex-sdk`. Each session hosts a loopback MCP server for the cockpit operations, because Codex reaches tools through MCP. The adapter uses `CODEX_API_KEY` or `OPENAI_API_KEY` from the environment or a `.env.local` or `.env` file, or an existing Codex sign-in.
 
 ### 10.4 How a request runs
 
@@ -293,7 +293,7 @@ Because the target is opened during the run, the agent can infer a different sco
 
 ### 10.5 Explorations
 
-For an exploration, the cockpit creates the variation records and their cards immediately. The exploration belongs to a page, layout, component or element; the whole application is refused. In cockpit-driven mode the coordinating agent creates the exploration, then a worker agent implements each variation in parallel. External agents still implement the variations themselves.
+For an exploration, the cockpit creates the variation records and their cards immediately. The exploration belongs to a page, layout, component or element; the whole application is refused. In cockpit-driven mode the coordinating agent creates the exploration, then a worker agent implements each variation in parallel. External agents still implement the variations themselves. When the request finishes, the cockpit clears the building state and reports which variations are ready or failed.
 
 If an edit leaves files outside the scope, the cockpit gives the agent one correction pass before the designer is shown what remains.
 

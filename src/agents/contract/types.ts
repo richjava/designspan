@@ -78,4 +78,5 @@ export interface ChatState {
   external?: boolean;
   queued?: QueuedRequest[];
   paused?: boolean;
+  seq?: number;
 }

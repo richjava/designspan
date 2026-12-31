@@ -520,7 +520,10 @@ test("a variation that changes the design system is labelled before choosing", a
   expect(card).toBeTruthy();
   fireEvent.click(card!);
   expect(await screen.findByText("Changes the design system: app/globals.css")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Choose A: Compact" })).toBeTruthy();
+  const choose = screen.getByRole("button", { name: "Choose A: Compact" });
+  expect(choose.getAttribute("aria-label")).toBeNull();
+  expect(choose.className).not.toMatch(/(?:^|\s)w-control(?:\s|$)/);
+  expect(choose.textContent).toContain("Choose");
   cleanup();
 });
 

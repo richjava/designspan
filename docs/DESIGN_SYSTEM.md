@@ -117,7 +117,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 |---|---|
 | `AppShell` | Top bar and the three resizable areas. The top bar shows the Designspan logo beside the project name, and hides the logo when the layout is too narrow |
 | `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status |
-| `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived |
+| `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived. **Choose** is a regular hugging button |
 | `TreeEdge` | Connections between cards |
 | `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit |
 | `BuildingEffect` | Shimmer, border glow and sketch outline for a card that is being built |

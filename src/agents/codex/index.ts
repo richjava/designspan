@@ -103,7 +103,7 @@ export const codex: AgentAdapter = {
   ready(projectDir) {
     const apiKey = readEnv(projectDir, ["CODEX_API_KEY", "OPENAI_API_KEY"]);
     if (apiKey || fileExists(homeFile(".codex", "auth.json"))) return { apiKey: apiKey || undefined };
-    return { unavailable: "Sign in to Codex, or add CODEX_API_KEY or OPENAI_API_KEY in the environment or a .env file, then restart the cockpit." };
+    return { unavailable: "Sign in to Codex, or add CODEX_API_KEY or OPENAI_API_KEY in the environment, a .env file, or a .env.local file, then restart the cockpit." };
   },
   failedAuth(message) {
     if (/auth|api key|unauthorized|401|login/i.test(message)) return "Codex was not signed in. Check CODEX_API_KEY or sign in to Codex, then restart the cockpit.";

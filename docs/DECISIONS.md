@@ -213,9 +213,9 @@ This is the record of significant product and technical decisions. New decisions
 
 **Date:** 30 December 2026 · **Status:** Accepted
 
-- **Decision:** The cockpit reads the Grok Build API key from `CURSOR_API_KEY`, or from a `.env` file in the host project or the directory where the cockpit was started.
-- **Reason:** Local development already keeps the key in `.env`, and the key must not be stored in the project.
-- **Alternatives:** The operating system's credential store.
+- **Decision:** The cockpit reads the Grok Build API key from `CURSOR_API_KEY`, or from a `.env.local` or `.env` file in the host project or the directory where the cockpit was started. `.env.local` wins when both files are present. The same files supply the Claude Code and Codex keys.
+- **Reason:** Local development already keeps the key in `.env` or `.env.local`, and the key must not be stored in the project.
+- **Alternatives:** The operating system's credential store; reading only `.env`.
 - **Consequences:** Starting the cockpit from a directory without the key leaves chat unavailable until the key is provided.
 
 ## DEC_024 --- Building animation on working cards
@@ -604,3 +604,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Many projects define primitives with `forwardRef`, pick icons or other library components through local aliases, and include skip links or helpers that render nothing in isolation. Treating those as uncertain nodes or capture failures hides the real architecture and shows Playwright errors instead of a useful preview state.
 - **Alternatives:** Keep unresolved `forwardRef` tags as uncertain; screenshot clipped hidden content; special-case individual apps.
 - **Consequences:** Primitive filters apply to common component libraries. Cards say when a component has no visible isolated render. Isolated previews keep enough height for fixed content such as banners. A local runtime lookup that is not a library component remains uncertain.
+
+## DEC_067 --- Explorations finish with a visible summary
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** When an exploration finishes, the cockpit ends the building state and writes a chat summary of which variations are ready or failed. If a worker has already saved its variation and then does not return, the cockpit stops that worker and completes the request. The canvas keeps the newest chat state if an older update arrives late.
+- **Reason:** After the last option appeared, the parent card could keep shimmering and the chat could stay without a completion summary.
+- **Alternatives:** Leave completion to the agent's last message; refresh the page to recover a missed update.
+- **Consequences:** Designers can tell when the options are ready to compare. A hung worker cannot keep the parent card in the building state.

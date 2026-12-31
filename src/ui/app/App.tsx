@@ -28,6 +28,7 @@ import logoDark from "../assets/logo-dark.png";
 
 const NONE: VariationView[] = [];
 const EMPTY: string[] = [];
+const newerChat = (prev: ChatState | null, next: ChatState) => (prev?.seq != null && next.seq != null && next.seq < prev.seq ? prev : next);
 
 export function App() {
   const [name, setName] = useState("");
@@ -72,18 +73,26 @@ export function App() {
       });
     }
     setDesign(state.design);
-    if (state.chat) setChat(state.chat);
+    if (state.chat) setChat((prev) => newerChat(prev, state.chat!));
     setWarning(state.warning);
   }, []);
 
   const receiveChat = useCallback((next: ChatState) => {
-    setChat(next);
+    setChat((prev) => newerChat(prev, next));
     if (next.focus) selectRef.current?.(next.focus);
   }, []);
   const selectRef = useRef<(id: string | null) => void>(null);
   const previewsApi = usePreviews(receive, receiveChat);
   previewsRef.current = previewsApi;
   const { previews, reset, request, retry } = previewsApi;
+
+  useEffect(() => {
+    if (!chat?.running) return;
+    const timer = window.setInterval(() => {
+      void api.project().then(receive, () => {});
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [chat?.running, receive]);
 
   useEffect(() => {
     api.project().then(
@@ -96,7 +105,7 @@ export function App() {
         previewsRef.current?.merge(p.previews);
         revision.current = p.design?.revision;
         setDesign(p.design ?? null);
-        setChat(p.chat ?? null);
+        setChat((prev) => (p.chat ? newerChat(prev, p.chat) : prev));
         setWarning(p.warning);
       },
       (e: Error) => setError(e.message),
@@ -389,7 +398,7 @@ export function App() {
       setModel(next.architecture);
       revision.current = next.design?.revision;
       setDesign(next.design ?? null);
-      setChat(next.chat ?? null);
+      setChat((prev) => (next.chat ? newerChat(prev, next.chat) : prev));
       setWarning(next.warning);
       if (selected && !next.architecture.nodes[selected] && !findVariation(selected)) setSelected(null);
     } catch (e) {
@@ -429,7 +438,7 @@ export function App() {
     select(id);
     const next = await api.chat({ message: "Fix the preview of this.", scope: target ? variationKey(target.id) : id });
     receive(next);
-    if (next.chat) setChat(next.chat);
+    if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
   };
 
   return (
@@ -587,28 +596,28 @@ export function App() {
               onSend={async (message, kind, count, constraints, state) => {
                 const next = await api.chat({ message, scope: selected, kind, count, constraints, state });
                 receive(next);
-                if (next.chat) setChat(next.chat);
+                if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
               onStop={async () => {
                 const next = await api.stopChat();
                 receive(next);
-                if (next.chat) setChat(next.chat);
+                if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
               onContinue={async () => {
                 const next = await api.continueChat();
                 receive(next);
-                if (next.chat) setChat(next.chat);
+                if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
               onUnqueue={async (id) => {
                 const next = await api.unqueueChat(id);
                 receive(next);
-                if (next.chat) setChat(next.chat);
+                if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
               onChoice={async (id) => {
                 select(id);
                 const next = await api.chat({ message: `Use ${id}.`, scope: id });
                 receive(next);
-                if (next.chat) setChat(next.chat);
+                if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
             />
             </aside>

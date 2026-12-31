@@ -26,35 +26,35 @@ You need:
 
 ### 2. Add credentials
 
-Every agent uses the same setup: put its API key in a `.env` file in the Next.js project. Designspan also reads keys from the environment.
+Every agent uses the same setup: put its API key in a `.env` or `.env.local` file in the Next.js project. Designspan also reads keys from the environment. If both files exist, `.env.local` wins.
 
-Create `.env` and add the key for the agent you will use:
+Create `.env` or `.env.local` and add the key for the agent you will use:
 
-| Agent | Key in `.env` | Start command |
+| Agent | Key | Start command |
 |---|---|---|
 | Grok Build, the default | `CURSOR_API_KEY` | `npx designspan` |
 | Claude Code | `ANTHROPIC_API_KEY` | `npx designspan --agent claude` |
 | Codex | `CODEX_API_KEY` or `OPENAI_API_KEY` | `npx designspan --agent codex` |
 
-A `.env` file for the default agent looks like this:
+A credentials file for the default agent looks like this:
 
 ```
 CURSOR_API_KEY=your-key
 ```
 
-This repository includes `.env.example` with every key. Copy it to `.env` and fill in the key you need:
+This repository includes `.env.example` with every key. Copy it to `.env` or `.env.local` and fill in the key you need:
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
 On Windows:
 
 ```bash
-copy .env.example .env
+copy .env.example .env.local
 ```
 
-Claude Code can also use an existing Claude Code sign-in. Codex can also use an existing Codex sign-in. A key in `.env` still works for those agents.
+Claude Code can also use an existing Claude Code sign-in. Codex can also use an existing Codex sign-in. A key in `.env` or `.env.local` still works for those agents.
 
 ### 3. Start Designspan
 

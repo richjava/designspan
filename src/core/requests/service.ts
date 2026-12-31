@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AGENT_INSTRUCTIONS, correctionInstructions, workerInstructions } from "../../agents/contract/instructions";
-import type { AgentAdapter, AgentSession, ChatMessage, ChatQuestion, ChatState } from "../../agents/contract/types";
+import type { AgentAdapter, AgentRunResult, AgentSession, ChatMessage, ChatQuestion, ChatState } from "../../agents/contract/types";
 import { otherUsages, usagePath } from "../architecture/shared";
 import type { ArchitectureModel } from "../architecture/types";
 import { cockpitDir } from "../config";
@@ -52,6 +52,7 @@ export class RequestService {
   private queued: QueuedChat[] = [];
   private paused = false;
   private apiKey = "";
+  private chatSeq = 0;
 
   constructor(
     private host: RequestHost,
@@ -69,6 +70,7 @@ export class RequestService {
 
   state(): ChatState {
     const external = !!this.external;
+    this.chatSeq += 1;
     return {
       available: !this.unavailable,
       unavailable: this.unavailable,
@@ -81,6 +83,7 @@ export class RequestService {
       working: this.working(),
       queued: this.queued.map((item) => ({ id: item.id, message: item.message, scope: item.name })),
       paused: this.paused,
+      seq: this.chatSeq,
     };
   }
 
@@ -312,7 +315,7 @@ export class RequestService {
       this.host.reload();
       if (result.status === "cancelled") this.push({ role: "system", text: "Stopped. The previous design is unchanged." });
       else if (result.status === "error") this.push({ role: "system", text: result.message ?? "The agent could not finish this request." });
-      else this.push({ role: "assistant", text: this.reportText?.summary || streamed.trim() || result.message || "Done.", detail: this.reportText?.detail });
+      else this.push({ role: "assistant", text: this.finishedSummary(request, streamed, result.message), detail: this.reportText?.detail });
       const reported = this.reportText?.scope;
       const added = Object.keys(this.host.model().nodes).filter((id) => !before.has(id));
       if (reported && this.host.model().nodes[reported]) this.select(reported);
@@ -332,8 +335,35 @@ export class RequestService {
       else this.paused = false;
       this.persist();
       this.host.progress("");
+      this.host.reload();
       this.drain();
     }
+  }
+
+  private finishedSummary(request: ActiveRequest, streamed: string, resultMessage?: string) {
+    const outcome = this.explorationOutcome(request);
+    if (outcome) return outcome;
+    return this.reportText?.summary || streamed.trim() || resultMessage || "Done.";
+  }
+
+  private explorationOutcome(request: ActiveRequest) {
+    if (!request.created.length) return "";
+    const items = request.created.flatMap((id) => {
+      try {
+        return [this.host.variations.variation(id)];
+      } catch {
+        return [];
+      }
+    });
+    if (!items.length) return "";
+    const ready = items.filter((variation) => variation.status === "candidate" || variation.status === "preferred");
+    const failed = items.filter((variation) => variation.status === "failed");
+    const readyText = ready.map((variation) => `${variation.letter}: ${variation.name}`).join(", ");
+    const failedText = failed.map((variation) => `${variation.letter}: ${variation.name}${variation.reason ? ` (${variation.reason})` : ""}`).join("; ");
+    if (ready.length && failed.length) return `${readyText} ${ready.length === 1 ? "is" : "are"} ready. ${failedText} failed.`;
+    if (failed.length) return `${failedText} failed.`;
+    if (ready.length === 1) return `${readyText} is ready.`;
+    return `${readyText} are ready.`;
   }
 
   private select(id: string) {
@@ -460,12 +490,13 @@ export class RequestService {
     try {
       session = await this.adapter.start({ cwd: this.cwd, apiKey: this.apiKey || undefined, tools });
       this.workers.push(session);
-      const result = await session.send(`${workerInstructions(variation)}\n\nRequest ${request.id}\nMessage: ${request.message}${request.constraints ? `\nConstraints: ${JSON.stringify(request.constraints)}\n${describeConstraints(request.constraints)}` : ""}${variation.state !== "default" ? `\nState: ${variation.state}\n${describeNodeState(variation.state)}` : ""}`, (event) => {
+      const send = session.send(`${workerInstructions(variation)}\n\nRequest ${request.id}\nMessage: ${request.message}${request.constraints ? `\nConstraints: ${JSON.stringify(request.constraints)}\n${describeConstraints(request.constraints)}` : ""}${variation.state !== "default" ? `\nState: ${variation.state}\n${describeNodeState(variation.state)}` : ""}`, (event) => {
         if (event.type === "progress") {
           this.progressText = `${variation.letter}: ${event.text}`;
           this.host.progress(this.progressText);
         }
       });
+      const result = await this.waitForWorker(variation.id, session, send);
       if (result.status !== "finished" && this.host.variations.variation(variation.id).status === "building") {
         this.host.variations.fail(variation.id, result.status === "cancelled" ? "This request was stopped." : result.message ?? "This variation was not finished.");
       }
@@ -479,6 +510,22 @@ export class RequestService {
         await session.dispose();
       }
     }
+  }
+
+  private waitForWorker(id: string, session: AgentSession, send: Promise<AgentRunResult>) {
+    return new Promise<AgentRunResult>((resolve, reject) => {
+      let settledAt = 0;
+      const watch = setInterval(() => {
+        try {
+          const current = this.host.variations.variation(id);
+          const open = !!this.host.variations.workspace(id);
+          if (current.status !== "building" && !open) settledAt ||= Date.now();
+          else settledAt = 0;
+          if (settledAt && Date.now() - settledAt >= 8000) void session.cancel();
+        } catch {}
+      }, 400);
+      void send.then(resolve, reject).finally(() => clearInterval(watch));
+    });
   }
 
   private async ensure(tools: ReturnType<AgentOperations["tools"]>) {

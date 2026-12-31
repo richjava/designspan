@@ -109,7 +109,7 @@ export const claude: AgentAdapter = {
   ready(projectDir) {
     const apiKey = readEnv(projectDir, ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN"]);
     if (apiKey || fileExists(homeFile(".claude", ".credentials.json")) || fileExists(homeFile(".claude.json"))) return { apiKey: apiKey || undefined };
-    return { unavailable: "Sign in to Claude Code, or add ANTHROPIC_API_KEY in the environment or a .env file, then restart the cockpit." };
+    return { unavailable: "Sign in to Claude Code, or add ANTHROPIC_API_KEY in the environment, a .env file, or a .env.local file, then restart the cockpit." };
   },
   failedAuth(message) {
     if (/auth|api key|unauthorized|401|login|oauth/i.test(message)) return "Claude Code was not signed in. Check ANTHROPIC_API_KEY or sign in to Claude Code, then restart the cockpit.";

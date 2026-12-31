@@ -63,8 +63,8 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
             <TriangleAlert aria-hidden="true" className="size-4 text-danger" />
             <p className="line-clamp-3 text-caption">{v.reason || "This variation failed."}</p>
             <div className="flex gap-1">
-              <Button variant="ghost" aria-label={`Retry ${label}`} className="nodrag" onClick={stop(actions.retry)}><RotateCcw aria-hidden="true" /> Retry</Button>
-              <Button variant="ghost" aria-label={`Discard ${label}`} className="nodrag" onClick={stop(actions.discard)}>Discard</Button>
+              <Button variant="ghost" className="nodrag" onClick={stop(actions.retry)}><RotateCcw aria-hidden="true" /> Retry <span className="sr-only">{label}</span></Button>
+              <Button variant="ghost" className="nodrag" onClick={stop(actions.discard)}>Discard <span className="sr-only">{label}</span></Button>
             </div>
           </div>
         ) : (
@@ -75,8 +75,8 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
         className={clsx("nodrag flex h-control items-center gap-1 transition-opacity", selected || v.status === "failed" ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}
         onDoubleClick={(e) => e.stopPropagation()}
       >
-        <Button variant="primary" aria-label={`Choose ${label}`} disabled={!ready} onClick={stop(actions.choose)}>
-          <Check aria-hidden="true" /> Choose
+        <Button variant="primary" disabled={!ready} onClick={stop(actions.choose)}>
+          <Check aria-hidden="true" /> Choose <span className="sr-only">{label}</span>
         </Button>
         <IconButton label={`Duplicate ${label}`} disabled={!ready} onClick={stop(actions.duplicate)}><Copy aria-hidden="true" /></IconButton>
         <IconButton label={`Archive ${label}`} disabled={!ready} onClick={stop(actions.archive)}><Archive aria-hidden="true" /></IconButton>

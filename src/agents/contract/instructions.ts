@@ -32,7 +32,7 @@ Call get_context, then open_workspace with target ${variation.id}. Edit only fil
 
 Inspect the design-system files named by get_context, then the project's existing tokens, styles and components, before changing UI. Stay within that design system unless the brief asks to change it. Follow any constraints in this request. Work on the recorded state of this variation. If that state is not the default state, implement it and keep the default state intact. Hover, focus, active and disabled are applied by the preview. For loading, empty and error, make the preview show that state.
 
-After editing, call finish_edit. If it reports files outside the scope, correct them once and finish again. Then call report_result with a short summary of this variation.
+After editing, call finish_edit. If it reports files outside the scope, correct them once and finish again. Then call report_result with a short summary of this variation. If the variation is already saved, finish it rather than abandoning the edit.
 `;
 }
 
