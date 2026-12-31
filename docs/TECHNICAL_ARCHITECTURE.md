@@ -53,7 +53,7 @@ Everything runs on the developer's machine. The cockpit server is a single Node.
 
 *REQ_001, REQ_002, REQ_003, REQ_055*
 
-- The product ships as one npm package written in TypeScript. The published package is `designspan`.
+- The product ships as one npm package written in TypeScript. The published package is `designspan`. The package repository is `https://github.com/richjava/designspan`.
 - The cockpit UI is prebuilt and served by the cockpit server, so the host project does not compile it.
 - The published tarball contains the built CLI, the built UI, the README and the license.
 - `designspan init` detects the framework and creates the project configuration.

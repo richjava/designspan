@@ -11,6 +11,14 @@
     "cockpit"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/richjava/designspan.git"
+  },
+  "homepage": "https://github.com/richjava/designspan#readme",
+  "bugs": {
+    "url": "https://github.com/richjava/designspan/issues"
+  },
   "type": "module",
   "bin": {
     "designspan": "dist/cli.js"

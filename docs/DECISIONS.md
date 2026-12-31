@@ -564,7 +564,7 @@ This is the record of significant product and technical decisions. New decisions
 
 **Date:** 1 January 2027 · **Status:** Accepted
 
-- **Decision:** The npm package is public, named `designspan`, versioned `0.1.0`, and licensed under MIT. The published files are the built CLI, the built cockpit UI, the README and the license.
+- **Decision:** The npm package is public, named `designspan`, versioned `0.1.0`, and licensed under MIT. The published files are the built CLI, the built cockpit UI, the README and the license. The package repository is `https://github.com/richjava/designspan`.
 - **Reason:** `REQ_001` needs a package a developer can install or run with `npx designspan`. The earlier `0.0.0` private package could not be published.
 - **Alternatives:** Keep the package private; publish under a scoped name.
 - **Consequences:** `npx designspan` is the documented start command. Publishing runs typecheck, tests and the build first. Node.js 22.13 is the minimum because the default Grok Build SDK requires it.
