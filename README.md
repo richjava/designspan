@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Designspan" width="480" />
+</p>
+
 # Designspan
 
 Designspan gives Next.js developers more design control by putting the whole app on a canvas. Pages, layouts, and components appear as a tree of rendered previews. Select a card, ask your coding agent for alternatives, compare the results, and apply the design you choose.

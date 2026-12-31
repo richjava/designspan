@@ -55,7 +55,7 @@ Everything runs on the developer's machine. The cockpit server is a single Node.
 
 - The product ships as one npm package written in TypeScript. The published package is `designspan`. The package repository is `https://github.com/richjava/designspan`.
 - The cockpit UI is prebuilt and served by the cockpit server, so the host project does not compile it.
-- The published tarball contains the built CLI, the built UI, the README and the license.
+- The published tarball contains the built CLI, the built UI, the README, the license and the logo.
 - `designspan init` detects the framework and creates the project configuration.
 - `designspan` starts the server and opens the browser. If the project has not been initialised, it initialises it first.
 - `-C` names the Next.js app directory. The cockpit finds the Git repository that contains that app. Git worktrees cover the whole repository. Next.js, `.cockpit/` and architecture discovery stay in the app directory.
