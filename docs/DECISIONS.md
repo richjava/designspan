@@ -568,3 +568,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** `REQ_001` needs a package a developer can install or run with `npx designspan`. The earlier `0.0.0` private package could not be published.
 - **Alternatives:** Keep the package private; publish under a scoped name.
 - **Consequences:** `npx designspan` is the documented start command. Publishing runs typecheck, tests and the build first. Node.js 22.13 is the minimum because the default Grok Build SDK requires it.
+
+## DEC_063 --- The Next.js app may live below the Git root
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The cockpit treats the Next.js app directory and the Git repository as separate roots. `-C` names the app. Git snapshots, worktrees and Apply use the repository root. Discovery, `.cockpit/`, previews and agent workspaces use the app directory. Several Next.js apps in one cockpit remain out of scope.
+- **Reason:** Many repositories keep the Next.js app in a subdirectory. Requiring the app at the Git root blocked those projects even when there was only one app to design.
+- **Alternatives:** Keep the Git-root requirement; add a separate `--app` flag beside `-C`; add full monorepo support with app selection.
+- **Consequences:** Starting from the app directory still works. Starting from the repository root needs `-C` with the app path. Worktrees contain the whole repository so sibling files remain available to the app.

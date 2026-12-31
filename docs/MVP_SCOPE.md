@@ -17,7 +17,7 @@ The MVP tests one question:
 ## 2. Supported environment
 
 - A Next.js project using the App Router, React and TypeScript. Stage 4 also supports the Pages Router.
-- The Next.js app is at the root of a Git repository with at least one commit.
+- The Next.js app is in a Git repository with at least one commit. It may live at the repository root or in a subdirectory. Pass the app path with `-C` when starting from another directory.
 - macOS or Windows, with Node.js and Git installed.
 - Grok Build as the default coding agent, using the developer's API key. Stage 4 also supports Claude Code and Codex.
 
@@ -93,7 +93,7 @@ These requirements are included with a reduced implementation. The remainder is 
 
 ## 6. Out of scope
 
-- Frameworks other than Next.js, and monorepos.
+- Frameworks other than Next.js, and running several Next.js apps in one cockpit.
 - Submodules and Git LFS.
 - Linux support.
 - Hosting, accounts and collaboration.

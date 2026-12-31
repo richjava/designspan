@@ -35,6 +35,7 @@ export class Cockpit {
   readonly requests: RequestService;
   model!: ArchitectureModel;
   emit: (event: string, data: unknown) => void = () => {};
+  private worktree: string;
   private workspace: string;
   private shown = "";
   private renderer: PreviewService;
@@ -50,7 +51,8 @@ export class Cockpit {
     const stateDir = path.join(this.repo.gitDir, "cockpit");
     this.store = new Store(stateDir);
     const root = workspaceRoot(this.repo);
-    this.workspace = path.join(root, "design");
+    this.worktree = path.join(root, "design");
+    this.workspace = this.repo.appPath(this.worktree);
     this.variations = new VariationService({
       repo: this.repo,
       store: this.store,
@@ -59,17 +61,17 @@ export class Cockpit {
       architecture: () => this.model,
       onChange: () => this.sync(),
     });
-    prepareRenderWorkspace(this.repo, this.workspace, this.variations.line.current);
+    prepareRenderWorkspace(this.repo, this.worktree, this.variations.line.current);
     const cacheDir = path.join(stateDir, "captures");
     this.previews = new PreviewService({ adapter, workspace: this.workspace, cacheDir, onChange: (s) => this.emit("preview", s) });
     const render = path.join(root, "render-0");
-    const renderer = new PreviewService({ adapter, workspace: render, cacheDir, harnessSource: this.workspace, onChange: () => {} });
+    const renderer = new PreviewService({ adapter, workspace: this.repo.appPath(render), cacheDir, harnessSource: this.workspace, onChange: () => {} });
     this.renderer = renderer;
     this.variationPreviews = new VariationPreviews(
       renderer,
       (revision) => {
         prepareRenderWorkspace(this.repo, render, revision);
-        git(render, ["clean", "-fdq", "--", ".cockpit/previews"]);
+        git(render, ["clean", "-fdq", "--", this.repo.repoFile(".cockpit/previews")]);
       },
       (s) => {
         this.rememberCapture(s);
@@ -114,7 +116,7 @@ export class Cockpit {
 
   private load() {
     const revision = this.variations.line.current;
-    if (this.shown && this.shown !== revision) prepareRenderWorkspace(this.repo, this.workspace, revision);
+    if (this.shown && this.shown !== revision) prepareRenderWorkspace(this.repo, this.worktree, revision);
     this.shown = revision;
     this.readArchitecture(this.workspace, revision);
   }
@@ -284,7 +286,7 @@ export class Cockpit {
 
   private resetIdleWorkspaces() {
     const current = this.variations.line.current;
-    prepareRenderWorkspace(this.repo, this.workspace, current);
+    prepareRenderWorkspace(this.repo, this.worktree, current);
     this.shown = current;
     if (this.model) {
       ensureGeneratedHarnesses(this.workspace, this.model);

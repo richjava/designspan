@@ -58,6 +58,8 @@ Everything runs on the developer's machine. The cockpit server is a single Node.
 - The published tarball contains the built CLI, the built UI, the README and the license.
 - `designspan init` detects the framework and creates the project configuration.
 - `designspan` starts the server and opens the browser. If the project has not been initialised, it initialises it first.
+- `-C` names the Next.js app directory. The cockpit finds the Git repository that contains that app. Git worktrees cover the whole repository. Next.js, `.cockpit/` and architecture discovery stay in the app directory.
+- If the current directory is not a Next.js app, the command explains that and asks for `-C`. When a Next.js app is found in a subdirectory, the message includes that path.
 - `designspan op` calls an agent operation on the running cockpit. `designspan mcp` serves the same operations over MCP on stdin and stdout.
 - `designspan remove` deletes cockpit files, private refs, state and remaining variation workspaces. Applied design changes stay on the source branch. Unapplied design-line changes must be applied first, or discarded with `--force`. The cockpit must be stopped first.
 - The package can be installed as a dev dependency or run without installing.
@@ -175,8 +177,8 @@ The workspace manager wraps the Git command line.
 
 Worktrees do not include `node_modules` or ignored environment files. The workspace manager provides them:
 
-- Ignored environment files needed to run the app are linked into each worktree. On Windows a file symlink is used when the system allows it, and a copy otherwise.
-- Render workspaces get a clone of the host's `node_modules` when the lockfile is unchanged, and a separate install otherwise. macOS uses a copy-on-write clone. Windows uses a full copy, because a typical NTFS volume has no equivalent clone.
+- Ignored environment files needed to run the app are linked into each worktree, from the app directory and from the Git root. On Windows a file symlink is used when the system allows it, and a copy otherwise.
+- Render workspaces get a clone of the host's `node_modules` when the lockfile is unchanged, and a separate install otherwise. Dependencies may live in the app directory or at the Git root. macOS uses a copy-on-write clone. Windows uses a full copy, because a typical NTFS volume has no equivalent clone.
 - Edit workspaces link to the host's `node_modules` for type checking. On Windows that link is a directory junction, which does not need extra privileges.
 - Worktrees live in the user cache: `~/Library/Caches/cockpit/` on macOS, or `%LOCALAPPDATA%\cockpit\` on Windows. `COCKPIT_CACHE_DIR` overrides that location.
 

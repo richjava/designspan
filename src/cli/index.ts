@@ -7,7 +7,7 @@ import { Cockpit } from "../core/cockpit";
 import { initProject, readConfig, writeConfig } from "../core/config";
 import { removeCockpit } from "../core/remove";
 import { clearConnection, readConnection, writeConnection } from "../core/connection";
-import { detectFramework } from "../frameworks/detect";
+import { detectFramework, missingAppMessage } from "../frameworks/detect";
 import { Repo } from "../git/repo";
 import { startServer } from "../server";
 import { serveCockpitStdio } from "../server/mcp";
@@ -16,7 +16,7 @@ function project(dir: string) {
   const projectDir = fs.realpathSync(path.resolve(dir));
   const found = detectFramework(projectDir);
   if (!found.adapter) {
-    console.error(found.detection.reason);
+    console.error(missingAppMessage(projectDir, found.detection.reason));
     process.exit(1);
   }
   return { projectDir, adapter: found.adapter };
@@ -66,7 +66,7 @@ const program = new Command("designspan").description("Designspan: more design c
 program
   .command("remove")
   .description("Remove the cockpit from this project")
-  .option("-C, --cwd <dir>", "project directory", process.cwd())
+  .option("-C, --cwd <dir>", "Next.js app directory", process.cwd())
   .option("--force", "discard unapplied design-line changes")
   .action(async ({ cwd, force }) => {
     const projectDir = fs.realpathSync(path.resolve(cwd));
@@ -77,7 +77,7 @@ program
 program
   .command("init")
   .description("Set up the cockpit in this project")
-  .option("-C, --cwd <dir>", "project directory", process.cwd())
+  .option("-C, --cwd <dir>", "Next.js app directory", process.cwd())
   .action(({ cwd }) => {
     const { projectDir, adapter } = project(cwd);
     const { created } = initProject(projectDir, adapter.id);
@@ -87,7 +87,7 @@ program
 program
   .command("start", { isDefault: true })
   .description("Start the cockpit")
-  .option("-C, --cwd <dir>", "project directory", process.cwd())
+  .option("-C, --cwd <dir>", "Next.js app directory", process.cwd())
   .option("-p, --port <port>", "port", "4517")
   .option("--agent <id>", "coding agent: grok-build, claude or codex")
   .option("--no-open", "do not open the browser")
@@ -132,7 +132,7 @@ program
   .command("op")
   .description("Call an agent operation on the running cockpit")
   .argument("<name>", "operation name")
-  .option("-C, --cwd <dir>", "project directory", process.cwd())
+  .option("-C, --cwd <dir>", "Next.js app directory", process.cwd())
   .option("--json <json>", "operation arguments as JSON")
   .option("--arg <pair>", "operation argument as name=value", (value: string, previous: string[] = []) => [...previous, value])
   .action(async (name, { cwd, json, arg }) => {
@@ -143,7 +143,7 @@ program
 program
   .command("mcp")
   .description("Serve the agent contract over MCP on stdin and stdout")
-  .option("-C, --cwd <dir>", "project directory", process.cwd())
+  .option("-C, --cwd <dir>", "Next.js app directory", process.cwd())
   .action(async ({ cwd }) => {
     const client = await remote(cwd);
     serveCockpitStdio((name, args) => client.call(name, args), await client.list());

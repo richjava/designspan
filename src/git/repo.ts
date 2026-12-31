@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { gitLines, gitText, samePath } from "../core/platform";
+import { gitLines, gitText, posixPath } from "../core/platform";
 
 const IDENTITY = {
   GIT_AUTHOR_NAME: "Cockpit",
@@ -34,17 +34,32 @@ export function withIndex<T>(fn: (env: Record<string, string>) => T): T {
 export const lines = (out: string) => out.split("\0").filter(Boolean);
 
 export class Repo {
+  readonly dir: string;
   readonly gitDir: string;
+  readonly appDir: string;
+  readonly appRel: string;
 
-  constructor(readonly dir: string) {
-    let top: string;
+  constructor(appDir: string) {
+    this.appDir = fs.realpathSync(appDir);
     try {
-      top = fs.realpathSync(git(dir, ["rev-parse", "--show-toplevel"]));
+      this.dir = fs.realpathSync(git(this.appDir, ["rev-parse", "--show-toplevel"]));
     } catch {
       throw new GitError("This project is not a Git repository. Initialise one with git init and make a first commit.");
     }
-    if (!samePath(top, dir)) throw new GitError("The app must be at the root of its Git repository.");
-    this.gitDir = path.resolve(dir, git(dir, ["rev-parse", "--git-common-dir"]));
+    const relative = posixPath(path.relative(this.dir, this.appDir));
+    if (relative.startsWith("..") || path.isAbsolute(relative)) {
+      throw new GitError("The Next.js app must be inside its Git repository.");
+    }
+    this.appRel = relative === "." ? "" : relative;
+    this.gitDir = path.resolve(this.dir, git(this.dir, ["rev-parse", "--git-common-dir"]));
+  }
+
+  appPath(root = this.dir) {
+    return this.appRel ? path.join(root, this.appRel) : root;
+  }
+
+  repoFile(file: string) {
+    return this.appRel ? `${this.appRel}/${file}` : file;
   }
 
   run(...args: string[]) {

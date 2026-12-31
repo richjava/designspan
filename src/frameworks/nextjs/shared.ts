@@ -62,9 +62,17 @@ function freePort() {
   });
 }
 
+function nextBin(workspace: string) {
+  for (let dir = workspace; ; dir = path.dirname(dir)) {
+    const bin = path.join(dir, "node_modules/next/dist/bin/next");
+    if (fs.existsSync(bin)) return bin;
+    if (dir === path.dirname(dir)) throw new Error("Next.js is not installed in this workspace.");
+  }
+}
+
 export async function startNextDev(workspace: string, healthPath: string): Promise<DevServer> {
   const port = await freePort();
-  const bin = path.join(workspace, "node_modules/next/dist/bin/next");
+  const bin = nextBin(workspace);
   const child = spawn(process.execPath, [bin, "dev", "-p", String(port), "-H", "127.0.0.1"], {
     cwd: workspace,
     detached: process.platform !== "win32",

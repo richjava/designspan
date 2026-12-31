@@ -37,7 +37,7 @@ Cockpit commits are held under `refs/cockpit/`, which Git does not show in the n
 
 ### 3.2 Worktrees
 
-Worktrees live in the user cache directory under a folder for this repository.
+Worktrees live in the user cache directory under a folder for this repository. Each worktree is a checkout of the whole Git repository. Previews and agent edits use the Next.js app directory inside that checkout.
 
 | Worktree | Purpose |
 |---|---|

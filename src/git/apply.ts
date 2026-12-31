@@ -95,8 +95,11 @@ function commitWithHooks(repo: Repo, dir: string, head: string, tree: string, me
   repo.removeWorktree(dir);
   repo.worktree(dir, head);
   try {
-    const modules = path.join(repo.dir, "node_modules");
-    if (fs.existsSync(modules)) linkDirectory(modules, path.join(dir, "node_modules"));
+    for (const home of [repo.appDir, repo.dir]) {
+      const modules = path.join(home, "node_modules");
+      const target = path.join(home === repo.dir ? dir : repo.appPath(dir), "node_modules");
+      if (fs.existsSync(modules) && !fs.existsSync(target)) linkDirectory(modules, target);
+    }
     git(dir, ["read-tree", "-m", "-u", head, tree]);
     const hooks = path.resolve(repo.dir, repo.run("rev-parse", "--git-path", "hooks"));
     git(dir, ["-c", `core.hooksPath=${gitHooksPath(hooks)}`, "commit", "-q", "--allow-empty", "-m", message]);

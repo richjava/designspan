@@ -4,7 +4,7 @@ Designspan gives Next.js developers more design control by putting the whole app
 
 ## Install and use
 
-Run these commands from the root of your Next.js project.
+Run these commands from the Next.js app, or pass the app path with `-C`.
 
 ### 1. Check the project
 
@@ -13,7 +13,7 @@ You need:
 - macOS or Windows
 - Node.js 22.13 or later, and Git
 - A Next.js app with React and TypeScript, using the App Router or the Pages Router
-- The app at the root of a Git repository with at least one commit
+- The app inside a Git repository with at least one commit
 - A coding agent: Grok Build by default, or Claude Code or Codex
 
 ### 2. Add credentials
@@ -52,6 +52,12 @@ Claude Code can also use an existing Claude Code sign-in. Codex can also use an 
 
 ```bash
 npx designspan
+```
+
+If the Next.js app is not at the repository root, pass its path:
+
+```bash
+npx designspan -C frontend
 ```
 
 To keep Designspan in the project, install it as a development dependency:
@@ -119,7 +125,7 @@ Applied design changes stay on the source branch. Unapplied design-line changes 
 | `designspan op <name>` | Call an agent operation on a running cockpit |
 | `designspan mcp` | Serve the same operations over MCP |
 
-Use `-C` to point at a project directory.
+Use `-C` to point at the Next.js app directory.
 
 ## Files Designspan adds
 
@@ -142,7 +148,7 @@ A coding agent used outside the cockpit can work through the same operations. St
 
 ## Limits
 
-This release supports Next.js on macOS and Windows. It does not support other frameworks, monorepos, submodules, Git LFS, or Linux. Designspan is a local tool: it listens on the local machine and does not host a shared review site.
+This release supports Next.js on macOS and Windows. The app can live in a subdirectory of the Git repository. It does not support other frameworks, several Next.js apps in one cockpit, submodules, Git LFS, or Linux. Designspan is a local tool: it listens on the local machine and does not host a shared review site.
 
 ## License
 

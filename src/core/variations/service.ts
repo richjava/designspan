@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { finishApply, prepareApply, type ApplyIntent } from "../../git/apply";
 import type { Repo } from "../../git/repo";
-import { MOUNTED, prepareEditWorkspace } from "../../git/workspace";
+import { MOUNTED, prepareEditWorkspace, scopedGeneratedFiles } from "../../git/workspace";
 import type { ArchitectureModel } from "../architecture/types";
 import { gitLines } from "../platform";
 import type { DesignLine, Store } from "../state/store";
@@ -34,6 +34,7 @@ export const DESIGN = "design";
 
 interface Edit {
   dir: string;
+  appDir: string;
   from: string;
   nodeId: string | null;
 }
@@ -245,11 +246,20 @@ export class VariationService {
       n.children.forEach(walk);
     };
     walk(node.id);
-    return this.repo.changedFiles(from, to).filter((f) => !f.startsWith(".cockpit/") && (SHARED_STYLE.test(f) || !inside.has(f)));
+    return this.repo.changedFiles(from, to).filter((f) => !this.cockpitFile(f) && (SHARED_STYLE.test(f) || !inside.has(this.appSource(f))));
   }
 
   designSystem(from: string, to: string) {
-    return this.repo.changedFiles(from, to).filter((f) => !f.startsWith(".cockpit/") && isDesignSystemFile(f));
+    return this.repo.changedFiles(from, to).filter((f) => !this.cockpitFile(f) && isDesignSystemFile(f));
+  }
+
+  private cockpitFile(file: string) {
+    return file === ".cockpit" || file.startsWith(".cockpit/") || file.includes("/.cockpit/");
+  }
+
+  private appSource(file: string) {
+    if (!this.repo.appRel) return file;
+    return file.startsWith(`${this.repo.appRel}/`) ? file.slice(this.repo.appRel.length + 1) : file;
   }
 
   private flags(v: Pick<Variation, "nodeId" | "baseline">, commit: string) {
@@ -304,15 +314,16 @@ export class VariationService {
     while (used.has(path.join(this.options.root, `edit-${n}`))) n++;
     const dir = path.join(this.options.root, `edit-${n}`);
     prepareEditWorkspace(this.repo, dir, o.current);
-    this.edits.set(target, { dir: fs.realpathSync(dir), from: o.current, nodeId: o.variation?.nodeId ?? nodeId });
+    const worktree = fs.realpathSync(dir);
+    this.edits.set(target, { dir: worktree, appDir: this.repo.appPath(worktree), from: o.current, nodeId: o.variation?.nodeId ?? nodeId });
     this.changed();
-    return this.edits.get(target)!.dir;
+    return this.edits.get(target)!.appDir;
   }
 
   finishEdit(target: string, summary: string, requestId?: string) {
     const edit = this.edits.get(target);
     if (!edit) throw new CockpitError("not-open", "No edit is open for this target.");
-    const tree = this.repo.worktreeTree(edit.dir, edit.from, [...MOUNTED, ...(this.options.generatedFiles ?? [])]);
+    const tree = this.repo.worktreeTree(edit.dir, edit.from, [...MOUNTED, ...scopedGeneratedFiles(this.repo, this.options.generatedFiles)]);
     const protectedFiles = this.repo.changedFiles(edit.from, this.repo.commitTree(tree, edit.from, "check")).filter((f) => f === ".git" || f.startsWith(".git/") || f.split("/").includes(".git") || f === "node_modules" || f.startsWith("node_modules/"));
     if (protectedFiles.length) throw new CockpitError("protected", "This change touches files the cockpit protects.", protectedFiles);
     const o = this.owner(target);
@@ -678,7 +689,7 @@ export class VariationService {
   }
 
   workspace(target: string) {
-    return this.edits.get(target)?.dir;
+    return this.edits.get(target)?.appDir;
   }
 
   close() {

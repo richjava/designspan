@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { discoverArchitecture } from "../src/core/architecture/discover";
-import { detectFramework } from "../src/frameworks/detect";
+import { detectFramework, missingAppMessage } from "../src/frameworks/detect";
 import { nextjs } from "../src/frameworks/nextjs";
 import { linkDirectory } from "../src/core/platform";
 import { nextjsPages } from "../src/frameworks/nextjs-pages";
@@ -32,6 +32,23 @@ describe("pages router", () => {
     expect(detectFramework(appFixture).adapter?.id).toBe("nextjs");
     expect(nextjs.detect(pagesFixture).supported).toBe(false);
     expect(nextjsPages.detect(appFixture).supported).toBe(false);
+  });
+
+  it("tells the user to pass -C when a Next.js app is in a subdirectory", () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-missing-")));
+    try {
+      fs.mkdirSync(path.join(root, "frontend"));
+      for (const name of fs.readdirSync(appFixture)) {
+        if (name === "node_modules" || name === ".next" || name === ".cockpit") continue;
+        fs.cpSync(path.join(appFixture, name), path.join(root, "frontend", name), { recursive: true });
+      }
+      const found = detectFramework(root);
+      expect(found.adapter).toBeUndefined();
+      if (found.adapter) throw new Error("Expected the repository root to be unsupported.");
+      expect(missingAppMessage(root, found.detection.reason)).toContain("designspan -C frontend");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("discovers pages, the app layout and nested components", () => {
