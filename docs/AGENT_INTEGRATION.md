@@ -205,7 +205,7 @@ The first adapter uses `@cursor/sdk`.
 - **Session:** one long-lived agent per design line. Its ID is stored and resumed on the next start. Exploration workers are short-lived agents started for that request and disposed when they finish.
 - **Tools:** cockpit operations are supplied as in-process custom tools when the agent is created and again when it is resumed.
 - **Model:** configurable, defaulting to automatic selection.
-- **Authentication:** an API key from `CURSOR_API_KEY`, or from a `.env` file in the host project or the cockpit's working directory. If none is found, the chat panel explains how to add one.
+- **Authentication:** an API key from `CURSOR_API_KEY`, or from a `.env` file in the host project or the cockpit's working directory. `.env.example` in the Designspan repository lists this key with the keys for the other agents. If none is found, the chat panel explains how to add one.
 - **Project rules:** because the working directory is outside the host project, the cockpit reads the host project's `AGENTS.md` and passes it to the agent with the session instructions.
 - **Errors:** failures to start are shown as an unavailable agent. Failures during a run mark the affected cards as failed.
 - **Shutdown:** the agent is disposed when the cockpit stops.
@@ -217,7 +217,7 @@ The Claude Code adapter uses `@anthropic-ai/claude-agent-sdk`.
 - **Runtime:** local, with the working directory set to the folder holding the cockpit's worktrees.
 - **Session:** one session per design line. A UUID is stored and resumed on the next start. Exploration workers are short-lived sessions.
 - **Tools:** cockpit operations are supplied as an in-process MCP server created for that session.
-- **Authentication:** `ANTHROPIC_API_KEY`, or a Claude Code sign-in on this machine. If neither is found, the chat panel explains how to add access.
+- **Authentication:** `ANTHROPIC_API_KEY` in the environment or a `.env` file, or a Claude Code sign-in on this machine. If neither is found, the chat panel explains how to add access.
 - **Permissions:** the adapter runs unattended and allows the file tools the agent needs to edit an opened workspace.
 
 ## 9.2 Codex adapter
@@ -227,7 +227,7 @@ The Codex adapter uses `@openai/codex-sdk`.
 - **Runtime:** local, with the working directory set to the folder holding the cockpit's worktrees. Git-repository checks are skipped because that folder is not itself a repository.
 - **Session:** one thread per design line. The thread ID is stored after the first turn and resumed later. Exploration workers are short-lived threads.
 - **Tools:** each session hosts a local MCP server that exposes the cockpit operations. Codex connects to that server over HTTP on the loopback interface.
-- **Authentication:** `CODEX_API_KEY` or `OPENAI_API_KEY`, or a Codex sign-in on this machine. If none is found, the chat panel explains how to add access.
+- **Authentication:** `CODEX_API_KEY` or `OPENAI_API_KEY` in the environment or a `.env` file, or a Codex sign-in on this machine. If none is found, the chat panel explains how to add access.
 - **Sandbox:** workspace write, with command approval turned off so the cockpit can run unattended.
 
 ## 10. External mode
