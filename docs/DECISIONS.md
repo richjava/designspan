@@ -175,7 +175,7 @@ This is the record of significant product and technical decisions. New decisions
 
 ## DEC_019 --- System theme and blue accent
 
-**Date:** 30 December 2026 · **Status:** Accepted
+**Date:** 30 December 2026 · **Status:** Superseded by DEC_064
 
 - **Decision:** The cockpit follows the system theme by default, and the accent colour is blue.
 - **Reason:** Matches the user's environment and gives a familiar selection colour.
@@ -577,3 +577,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Many repositories keep the Next.js app in a subdirectory. Requiring the app at the Git root blocked those projects even when there was only one app to design.
 - **Alternatives:** Keep the Git-root requirement; add a separate `--app` flag beside `-C`; add full monorepo support with app selection.
 - **Consequences:** Starting from the app directory still works. Starting from the repository root needs `-C` with the app path. Worktrees contain the whole repository so sibling files remain available to the app.
+
+## DEC_064 --- Accent colour follows the logo
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The cockpit accent is the logo coral. Dark theme uses `#FF7059`. Light theme uses a darker coral, `#C24F3C`, so selection text, focus rings and control edges meet contrast. Text on the accent is white in light theme and dark in dark theme. The cockpit still follows the system theme by default.
+- **Reason:** The previous blue accent did not match the logo. `#FF7059` on a white surface is below the contrast needed for text and focus indicators.
+- **Alternatives:** Keep the blue accent; use `#FF7059` unchanged in both themes.
+- **Consequences:** DEC_019 is superseded for the accent colour. The building animation uses the same accent tokens.

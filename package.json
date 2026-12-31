@@ -27,7 +27,8 @@
     "dist",
     "README.md",
     "LICENSE",
-    "assets/logo.png"
+    "assets/logo.png",
+    "assets/screenshot.png"
   ],
   "engines": {
     "node": ">=22.13"

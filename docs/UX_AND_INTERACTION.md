@@ -28,7 +28,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Project   Undo  Redo            Saved        Apply to feature/dash  │
+│  Logo  Project   Undo  Redo      Saved        Apply to feature/dash  │
 ├────────────┬─────────────────────────────────────┬───────────────────┤
 │            │                                     │                   │
 │  Outline   │               Canvas                │       Chat        │
@@ -40,7 +40,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 | Area | Role |
 |---|---|
-| **Top bar** | Project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. |
+| **Top bar** | Designspan logo, project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. The logo is omitted when the bar is too narrow. |
 | **Outline** | Compact navigation of the architecture. Collapsible. |
 | **Canvas** | The visual tree. The main working area. |
 | **Chat** | Conversation with the agent, scoped to the selection. Collapsible. |

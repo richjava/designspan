@@ -71,6 +71,30 @@ summary:focus-visible,
   font-size: 11px;
 }
 
+.cockpit-logo-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) .cockpit-logo-light {
+    display: none;
+  }
+  :root:not([data-color-scheme="light"]) .cockpit-logo-dark {
+    display: block;
+  }
+}
+[data-color-scheme="dark"] .cockpit-logo-light {
+  display: none;
+}
+[data-color-scheme="dark"] .cockpit-logo-dark {
+  display: block;
+}
+[data-color-scheme="light"] .cockpit-logo-light {
+  display: block;
+}
+[data-color-scheme="light"] .cockpit-logo-dark {
+  display: none;
+}
+
 .canvas-grid {
   background-color: var(--canvas);
   background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);

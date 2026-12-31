@@ -39,6 +39,7 @@ test("the cockpit shell exposes named controls and selects nodes", async () => {
   const agent = createAgent();
   render(<App />);
   await screen.findByRole("heading", { name: "demo" });
+  expect(screen.getAllByRole("img", { name: "Designspan" }).length).toBeGreaterThan(0);
   await screen.findByRole("button", { name: "Retry preview of Home" });
   expect(screen.getByRole("treeitem", { name: "Home, Unavailable" })).toBeTruthy();
 

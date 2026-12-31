@@ -23,6 +23,8 @@ import { Badge, Button, IconButton, notify, Panel, PanelHandle, PanelHeader, Pan
 import { api, type ProjectState } from "./api";
 import { usePreviews } from "./previews";
 import { readView, writeView } from "./view-state";
+import logo from "../assets/logo.png";
+import logoDark from "../assets/logo-dark.png";
 
 const NONE: VariationView[] = [];
 const EMPTY: string[] = [];
@@ -453,7 +455,11 @@ export function App() {
         ))}
       </nav>
       <header className="flex h-topbar shrink-0 items-center gap-3 border-b border-border px-3">
-        <h1 className="truncate text-title font-semibold">{name}</h1>
+        <span className="hidden shrink-0 items-center md:inline-flex">
+          <img src={logo} alt="Designspan" className="cockpit-logo cockpit-logo-light h-control-compact w-auto" />
+          <img src={logoDark} alt="Designspan" className="cockpit-logo cockpit-logo-dark h-control-compact w-auto" />
+        </span>
+        <h1 className="min-w-0 truncate text-title font-semibold">{name}</h1>
         <div className="flex gap-0.5">
           <IconButton label={history?.undoLabel ? `Undo ${history.undoLabel}` : "Undo"} disabled={!history?.canUndo} onClick={undo}><Undo2 aria-hidden="true" /></IconButton>
           <IconButton label={history?.redoLabel ? `Redo ${history.redoLabel}` : "Redo"} disabled={!history?.canRedo} onClick={redo}><Redo2 aria-hidden="true" /></IconButton>

@@ -6,6 +6,10 @@
 
 Designspan gives Next.js developers more design control by putting the whole app on a canvas. Pages, layouts, and components appear as a tree of rendered previews. Select a card, ask your coding agent for alternatives, compare the results, and apply the design you choose.
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="The Designspan cockpit showing three Statistics variations on the canvas, with the architecture outline on the left and the matching chat request on the right" width="960" />
+</p>
+
 ## Install and use
 
 Run these commands from the Next.js app, or pass the app path with `-C`.
