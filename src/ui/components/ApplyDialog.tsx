@@ -1,0 +1,59 @@
+import type { ApplyOptions, ApplyResult } from "../../core/variations/types";
+import { Button, Dialog } from "../design-system";
+
+export type ApplyPrompt = Extract<ApplyResult, { status: "overlap" | "other-branch" | "conflict" | "failed" }>;
+
+const titles = {
+  overlap: "Include your uncommitted changes?",
+  "other-branch": "Which branch should get the design?",
+  conflict: "The design couldn't be applied",
+  failed: "The design couldn't be applied",
+};
+
+function Files({ files }: { files: string[] }) {
+  return (
+    <ul className="max-h-48 overflow-auto rounded-control bg-surface-hover p-2 font-mono text-caption">
+      {files.map((f) => <li key={f}>{f}</li>)}
+    </ul>
+  );
+}
+
+export function ApplyDialog({ prompt, onClose, onApply }: { prompt: ApplyPrompt | null; onClose: () => void; onApply: (options: ApplyOptions) => Promise<void> }) {
+  return (
+    <Dialog open={!!prompt} onClose={onClose} title={prompt ? titles[prompt.status] : ""}>
+      {prompt?.status === "overlap" && (
+        <>
+          <p>The design builds on changes you haven't committed in these files. Applying can include those changes in the same commit.</p>
+          <Files files={prompt.files} />
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>Cancel</Button>
+            <Button variant="primary" onClick={() => onApply({ includeUncommitted: true })}>Include and apply</Button>
+          </div>
+        </>
+      )}
+      {prompt?.status === "other-branch" && (
+        <>
+          <p>This design started on {prompt.original}, but {prompt.current} is checked out now.</p>
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={() => onApply({ target: "current" })}>Apply to {prompt.current}</Button>
+            <Button variant="primary" onClick={() => onApply({ target: "original" })}>Apply to {prompt.original}</Button>
+          </div>
+        </>
+      )}
+      {prompt?.status === "conflict" && (
+        <>
+          <p>{prompt.message}</p>
+          <Files files={prompt.files} />
+          <div className="flex justify-end"><Button onClick={onClose}>OK</Button></div>
+        </>
+      )}
+      {prompt?.status === "failed" && (
+        <>
+          <pre className="max-h-64 overflow-auto rounded-control bg-surface-hover p-2 font-mono text-caption whitespace-pre-wrap">{prompt.message}</pre>
+          <div className="flex justify-end"><Button onClick={onClose}>OK</Button></div>
+        </>
+      )}
+    </Dialog>
+  );
+}

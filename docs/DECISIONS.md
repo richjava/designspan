@@ -1,0 +1,570 @@
+# Decisions: Designspan
+
+**Document:** `DECISIONS.md`\
+**Status:** Living record\
+**Version:** 0.1\
+**Date:** 30 December 2026
+
+------------------------------------------------------------------------
+
+## Purpose
+
+This is the record of significant product and technical decisions. New decisions are appended with the next ID. A decision that is replaced is marked superseded and points to its replacement.
+
+## DEC_001 --- Code is the design
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit shows rendered output of the actual application code.
+- **Reason:** Closes the gap between design and implementation.
+- **Alternatives:** A separate design representation.
+- **Consequences:** Previews must run real code with its dependencies.
+
+## DEC_002 --- Primary audience is developers who design
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The product is built first for developers who make design decisions.
+- **Reason:** They own the code and can adopt a local developer tool.
+- **Alternatives:** Product designers; agencies.
+- **Consequences:** A local npm package and developer-oriented workflow come first.
+
+## DEC_003 --- Visual tree on the canvas
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The canvas shows a left-to-right tree of previews, with variations branching from their node.
+- **Reason:** Keeps structure and appearance in one view.
+- **Alternatives:** A navigation tree with a separate single-node canvas; top-to-bottom layout.
+- **Consequences:** The canvas needs automatic layout and collapsing.
+
+## DEC_004 --- Cockpit-driven chat first
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit drives an existing coding agent, and external agents use the same contract later.
+- **Reason:** Gives a single, uninterrupted workspace.
+- **Alternatives:** External agent only.
+- **Consequences:** Requires an agent adapter and a shared agent contract.
+
+## DEC_005 --- Grok Build as the first agent
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The first agent adapter uses the Grok Build SDK with a local runtime.
+- **Reason:** Runs locally against the cockpit's workspaces.
+- **Alternatives:** Other coding agents.
+- **Consequences:** Users need a Grok Build API key.
+
+## DEC_006 --- The cockpit owns Git operations
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The package creates commits, integrates and cleans up. The agent edits files.
+- **Reason:** Safety rules can be enforced.
+- **Alternatives:** Letting the agent run Git directly.
+- **Consequences:** Agent operations must cover every version-control action.
+
+## DEC_007 --- Design line and autosave
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Work happens on a cockpit-managed design line that includes uncommitted changes, and every change is saved as a revision.
+- **Reason:** Removes Git steps from the design flow.
+- **Alternatives:** Committing directly to the user's branch; asking the user to commit first.
+- **Consequences:** Requires private refs and worktrees.
+
+## DEC_008 --- Apply creates one commit
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Applying writes one commit of design changes to the source branch.
+- **Reason:** Gives a clean, reviewable result.
+- **Alternatives:** Leaving changes uncommitted.
+- **Consequences:** Overlap with uncommitted work may need the user's input.
+
+## DEC_009 --- Refinements are revisions
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** A refinement updates the same variation and saves a hidden revision.
+- **Reason:** Keeps the canvas simple while allowing undo.
+- **Alternatives:** A new child variation for each refinement.
+- **Consequences:** History is stored per variation.
+
+## DEC_010 --- Duplicate for branching a variation
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** A separate alternative based on a variation is created with Duplicate.
+- **Reason:** A widely understood term.
+- **Alternatives:** Fork.
+- **Consequences:** Duplicates record their parent variation.
+
+## DEC_011 --- Choosing clears other variations
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Choosing a variation integrates it and clears the others in one undoable action.
+- **Reason:** Fewer steps.
+- **Alternatives:** Keeping the others until cleared.
+- **Consequences:** Undo must restore the whole action.
+
+## DEC_012 --- Chat can choose and discard
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Variations can be chosen or discarded through chat.
+- **Reason:** Keeps the user in the conversation.
+- **Alternatives:** Card actions only.
+- **Consequences:** The agent must confirm which variation is meant when unclear.
+
+## DEC_013 --- Inferred scope
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The agent may act on an inferred scope when confident and asks otherwise.
+- **Reason:** Reduces friction.
+- **Alternatives:** Always using the selection.
+- **Consequences:** The resolved scope is reported and changes are undoable.
+
+## DEC_014 --- Shared components change everywhere
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** A variation of a shared component changes its definition by default.
+- **Reason:** Matches how components work in code.
+- **Alternatives:** Changing only one usage.
+- **Consequences:** Other usages should be shown to the user.
+
+## DEC_015 --- Next.js App Router only for the MVP
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The MVP supports Next.js with the App Router and TypeScript.
+- **Reason:** Keeps the first release focused.
+- **Alternatives:** Supporting several frameworks.
+- **Consequences:** Framework code stays behind an adapter.
+
+## DEC_016 --- Reused render workspaces
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** A small pool of dev servers renders variations, and captures are cached.
+- **Reason:** Limits memory and start-up cost.
+- **Alternatives:** One dev server per variation.
+- **Consequences:** Depends on fast reloads when switching commits.
+
+## DEC_017 --- Preview routes live only in worktrees
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Component previews use a route mounted inside cockpit worktrees.
+- **Reason:** Leaves the host project untouched.
+- **Alternatives:** Adding routes to the host app; a separate bundler.
+- **Consequences:** Mounted files must be excluded from commits.
+
+## DEC_018 --- Cockpit design system on UI SDK
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit has its own Figma-inspired design system built on UI SDK and Tailwind CSS.
+- **Reason:** Gives a polished, consistent interface from the start.
+- **Alternatives:** shadcn/ui components; an off-the-shelf component library.
+- **Consequences:** UI SDK is in beta, so it is pinned and wrapped.
+
+## DEC_019 --- System theme and blue accent
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit follows the system theme by default, and the accent colour is blue.
+- **Reason:** Matches the user's environment and gives a familiar selection colour.
+- **Alternatives:** Defaulting to dark; another accent colour.
+- **Consequences:** The accent is a token, so it can be changed later.
+
+## DEC_020 --- Cloned dependencies and separate render worktrees
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Render worktrees use a copy-on-write clone of `node_modules` and are never used to create commits.
+- **Reason:** Turbopack rejects symlinked dependencies, and the Next.js dev server writes files into the project.
+- **Alternatives:** Symlinks with a modified Next config; a full install per worktree.
+- **Consequences:** Cloning takes several seconds on large projects. See `VALIDATION.md`.
+
+## DEC_021 --- In-process tools for the cockpit-driven agent
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The Grok Build adapter exposes cockpit operations as in-process custom tools.
+- **Reason:** They run inside the cockpit process without a separate server.
+- **Alternatives:** A local MCP server.
+- **Consequences:** An MCP server is still needed for external agents in Stage 2.
+
+## DEC_022 --- Undo boundaries and retained choices
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Undo stops at Apply and at changes brought in from outside the cockpit. Variations cleared by a choice are kept for as long as that choice can be undone.
+- **Reason:** Undoing past a new snapshot would mix the developer's own work into the design, and undoing a choice must restore every cleared variation.
+- **Alternatives:** Allowing undo across Apply; cleaning up cleared variations on the next start.
+- **Consequences:** Cleared variations stay stored until the design is applied or refreshed with outside changes.
+
+## DEC_023 --- API key from the environment
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit reads the Grok Build API key from `CURSOR_API_KEY`, or from a `.env` file in the host project or the directory where the cockpit was started.
+- **Reason:** Local development already keeps the key in `.env`, and the key must not be stored in the project.
+- **Alternatives:** The operating system's credential store.
+- **Consequences:** Starting the cockpit from a directory without the key leaves chat unavailable until the key is provided.
+
+## DEC_024 --- Building animation on working cards
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Cards being edited or built use a shimmer, a travelling border glow and a pulse on the incoming connection. Reduced motion uses a static highlight. The cards start this treatment as soon as a request begins, not only after a workspace is opened.
+- **Reason:** The building state is the main signal that the agent is working, and it should appear immediately.
+- **Alternatives:** A badge alone; waiting until the agent opens a workspace.
+- **Consequences:** Chat state includes the nodes and variations currently being worked on.
+
+## DEC_025 --- Context previews and comparison
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The enlarged preview and comparison can switch among isolated, parent and page context. A context preview renders the resolved parent or page at the same commit as the isolated preview. Canvas cards stay isolated. Comparison uses Shift, Cmd or Ctrl click to select two or more cards.
+- **Reason:** Stage 2 needs a variation to be judged in its page context and compared directly, without changing chat scope.
+- **Alternatives:** Rendering every context on the canvas; a separate compare page.
+- **Consequences:** Preview requests carry a context. Captures remain keyed so an unchanged parent or page is not rendered twice.
+
+## DEC_026 --- Live previews in the enlarged overlay
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The enlarged preview can switch from the capture to a live preview. The live preview loads the same page or harnessed component route, at the same commit, from the render workspace's dev server. Comparison stays on captures.
+- **Reason:** A still image is enough to scan the tree. Judging a design needs the running implementation, including clicks and in-page state.
+- **Alternatives:** Replacing every capture with a live iframe; a separate live-preview window.
+- **Consequences:** Opening Live starts or reuses the matching render server. A variation live preview holds that render workspace until Live is closed.
+
+## DEC_027 --- Shared component usages
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** Selecting a shared component shows its other usages in the chat scope, marks visible cards of those usages, and expands the outline and canvas so the other usages can be reached. A change still applies to the definition unless the designer asks for one usage.
+- **Reason:** The designer needs to see that a change will affect more than the selected card before asking for it.
+- **Alternatives:** Showing only a count; merging usages into one node.
+- **Consequences:** Discovery keeps one node per usage, linked by component definition. The agent receives the other usages with the selected scope.
+
+## DEC_028 --- Uncertain discovery
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** When discovery cannot confirm a relationship, the node stays in the tree and is marked uncertain. The designer can confirm or hide it from chat. The agent can confirm, hide or reparent it through metadata. Those corrections are design-line revisions, so they can be undone.
+- **Reason:** Incomplete discovery should be visible and correctable without requiring the designer to edit architecture files.
+- **Alternatives:** Omitting unresolved tags; requiring the agent to repair every uncertain node before the designer can continue.
+- **Consequences:** An uncertain component has no confirmed definition, so its preview stays unavailable until discovery or a harness can resolve it. Identifier aliases such as `const Slot = Promo` are followed so they are not marked uncertain.
+
+## DEC_029 --- Creating a missing page or component
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** The designer asks in chat for a page or component that does not exist. The agent creates it on the design line. After the revision is saved, discovery adds the new node and the cockpit selects it.
+- **Reason:** Creating something new is part of designing the application, and the architecture should come from the implemented code.
+- **Alternatives:** A placeholder node before the code exists; a separate create form in the cockpit.
+- **Consequences:** A new component appears only after a parent uses it. After the request finishes, the cockpit selects the reported node, or the new page if the agent omitted the id.
+
+## DEC_030 --- Decision history after cleanup
+
+**Date:** 30 December 2026 · **Status:** Accepted
+
+- **Decision:** When an exploration is finished, the cockpit writes a decision record with the brief, baseline, agent reports, outcome and captures. The selected node shows those records, and every usage of a shared component shows the same history. Undoing the choice removes the record until the choice is redone. Cleanup of variation workspaces leaves the record and its captures in place.
+- **Reason:** The designer needs to see how the current design was reached after the temporary variation workspaces are gone.
+- **Alternatives:** Keeping cleaned variation workspaces indefinitely; reconstructing history only from chat messages.
+- **Consequences:** An open exploration is not listed as past history. A capture is kept when one was rendered; otherwise the record still shows the brief, report and outcome.
+
+## DEC_031 --- External agents use the running cockpit
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** External agents call the same operations through the cockpit MCP endpoint, `cockpit mcp`, or `cockpit op`. The UI posts the current selection so `get_context` can return it. The first external operation starts a request; `report_result` ends it. Cockpit chat and external work do not run at the same time.
+- **Reason:** The designer can keep using their own coding agent while the cockpit remains the place that holds scope, workspaces and previews.
+- **Alternatives:** Letting an external agent edit the design line directly; requiring the cockpit chat for every change.
+- **Consequences:** The cockpit must be running. Choose and discard still require that the designer's request asked for them.
+
+## DEC_032 --- Design-system changes are labelled on the variation
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** A variation is identified as a design-system change when it edits shared token or global-style files, or files under `components/ui` or `design-system`. The card carries a **Design system** label, and selecting the variation lists those files in chat before Choose. Changing an in-scope shared application component is not, by itself, a design-system change.
+- **Reason:** Design-system changes reach beyond the node being explored, so the designer should see them before integrating a variation.
+- **Alternatives:** Treating every shared component as the design system; blocking Choose until a confirmation dialog is accepted.
+- **Consequences:** The label uses file-path heuristics. Token summaries for the agent are provided by REQ_050.
+
+## DEC_033 --- Keyboard and assistive technology access
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit adds skip links and landmarks for Architecture, Canvas and Chat. Canvas cards are named by path and status. Outline rows include working, uncertain, unavailable and variation status in their accessible names. Shift+Enter adds or removes the selected card from the comparison. Closing an enlarged preview returns focus to the card.
+- **Reason:** Stage 2 requires the cockpit to be operable by keyboard and usable with assistive technology, including comparison, which previously needed a modifier-click.
+- **Alternatives:** Relying on the outline tree alone; requiring a pointer for comparison selection.
+- **Consequences:** Node search remains a later outline feature. Duplicate card names are distinguished by path.
+
+## DEC_034 --- Keyboard shortcuts are listed in the cockpit
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The cockpit lists its current keyboard shortcuts in a dialog opened from a top-bar control and from `?`. The sheet uses Mac or Windows/Linux modifier labels for the current machine, and it omits shortcuts that are not implemented yet. `?` typed in chat stays in the message. Closing the sheet returns focus to where it was.
+- **Reason:** The shortcuts already work, but they lived only in the documentation. Designers need a way to discover them while using the cockpit.
+- **Alternatives:** A help menu that opens the documentation; listing unimplemented shortcuts such as node search.
+- **Consequences:** The sheet is updated when a shortcut is added or changed. Node search stays off the list until it is implemented.
+
+## DEC_035 --- Outline search jumps to a node
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The outline has a search field that jumps to a node by name or path. Results use the node path so duplicate names can be told apart. Cmd/Ctrl+K focuses the field, including from chat. Choosing a result selects and reveals that node on the canvas.
+- **Reason:** Stage 2 completes the MVP outline with node search, including the documented shortcut.
+- **Alternatives:** Filtering the outline tree in place; a separate command palette.
+- **Consequences:** The shortcut sheet lists Cmd/Ctrl+K. Variations are not search results; search selects architecture nodes.
+
+## DEC_036 --- Outside changes are watched while the cockpit is open
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** While the cockpit is open, it watches the host project's working tree and source branch. Outside changes are brought into the design line as a revision, the snapshot is updated, and the architecture and previews refresh. A conflict is reported and both sides stay intact. A design-line edit delays that bring-in until the edit finishes. Manual refresh remains available.
+- **Reason:** Stage 2 completes REQ_008 so the canvas stays current when the developer edits the project outside the cockpit.
+- **Alternatives:** Refresh only on start and from the outline button; polling without a file watch.
+- **Consequences:** The working tree is still changed only by Apply. Removed nodes are named in the top-bar warning.
+
+## DEC_037 --- Theme is a compact header menu
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The top bar uses a single theme icon that opens a menu of System, Light and Dark, instead of a three-part segmented control.
+- **Reason:** The segmented control took more header space than a setting that is changed infrequently.
+- **Alternatives:** Keeping the segmented control; cycling theme on each click of the icon.
+- **Consequences:** The current theme is shown by the icon, and the menu remains keyboard and agent operable.
+
+## DEC_038 --- Preview harnesses are generated from component types
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** When a component needs props and has no harness, the cockpit writes a generated harness with sample values derived from the TypeScript types. Generated harnesses stay in the render workspace and are not saved as a design revision. A harness written by the agent or designer is kept.
+- **Reason:** Stage 2 completes REQ_012 so isolated previews appear without asking the agent first.
+- **Alternatives:** Asking the agent to write every missing harness; rendering with empty props and hoping it works.
+- **Consequences:** Complex props or missing providers can still fail, and Fix preview remains available. Generated sample content is representative rather than copied from the page.
+
+## DEC_039 --- Theme control matches other top-bar icons
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The theme menu trigger uses the same ghost icon-button style as Keyboard shortcuts.
+- **Reason:** A bordered theme button stood out from the other top-bar icons without adding meaning.
+- **Alternatives:** Keeping a bordered trigger; using a labeled Theme button.
+- **Consequences:** The current theme is still shown by the icon, and the menu remains the way to change it.
+
+## DEC_040 --- Exploration variations are implemented in parallel
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** After a cockpit-driven exploration is created, the cockpit starts a worker agent for each unfinished variation and implements them at the same time. A coordinator that already finished a variation is left alone. External agents still implement variations themselves.
+- **Reason:** Stage 2 completes REQ_029 so several options appear sooner than one-after-another implementation.
+- **Alternatives:** Keeping sequential implementation in the coordinating conversation; asking the coordinator to open every workspace and edit them together.
+- **Consequences:** Each worker is limited to its assigned variation. Stopping a request cancels the coordinator and the workers.
+
+## DEC_041 --- Out-of-scope changes get one correction before the designer is told
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** After a cockpit-driven edit, if files remain outside the scope, the cockpit asks the agent to correct them once. The designer sees out-of-scope files only after that pass.
+- **Reason:** Stage 2 completes REQ_037 so stray changes are fixed before they become a card warning.
+- **Alternatives:** Listing out-of-scope files as soon as the edit is saved; rejecting the edit until it is in scope.
+- **Consequences:** A correction that does not finish still leaves the remaining files on the card. External agents are still expected to correct their own edits.
+
+## DEC_042 --- Developer details stay behind a closed panel
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Git branches, refs, diffs and commit names appear only in a developer details panel that starts closed. The main interface keeps Saved, Undo and Apply. Opening a source file launches the editor and does not change the working tree.
+- **Reason:** Stage 2 completes REQ_043 so developers can inspect version-control details without putting Git mechanics in the design workflow.
+- **Alternatives:** Showing commit names on cards; a Git view as a fourth permanent column.
+- **Consequences:** The panel is fetched when opened and follows the current selection. The designer can open the selected node's source file from that panel.
+
+## DEC_043 --- Revision history is browsable from the selected node
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Chat shows the revisions of the selected variation, or of the design line when a node is selected. Each revision is named by its request. Selecting one previews that commit, and restoring it saves a new revision with that content. Discarded variations of the node stay restorable from the same list during the session.
+- **Reason:** Stage 2 completes REQ_063 so the designer can jump to an earlier design without stepping through undo.
+- **Alternatives:** Showing history only as undo and redo; putting revision history in the developer details panel.
+- **Consequences:** Restore does not move the undo pointer. Undo after a restore returns to the design that was current before the restore. Abandoned revisions from an earlier path stay listed so they can still be restored.
+
+## DEC_044 --- Further requests queue while the agent works
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Chat stays usable during a run. A further request is queued with the scope it was sent with, shown in chat, and started after the current request finishes. A queued request can be removed. Stop cancels only the running request; queued requests stay paused until the designer continues them. The queue is kept if the cockpit restarts.
+- **Reason:** Stage 2 completes REQ_067 so the designer can keep directing work without waiting for the current request to finish.
+- **Alternatives:** Blocking chat until the run ends; starting the next queued request automatically after Stop.
+- **Consequences:** Inspecting another node does not change a request already queued. After Stop or a failure, Continue starts the next queued request.
+
+## DEC_045 --- Archived variations stay available for reference
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** A ready variation can be archived from its card or by chat. Archiving removes it from the canvas, keeps its workspace, and lists it in the node's history so it can be previewed, restored or discarded. Archived variations survive a cockpit restart. Choosing a variation still clears the other open variations by discarding them.
+- **Reason:** Stage 2 adds Archived to the lifecycle in REQ_038 so a designer can keep an option without leaving it on the canvas.
+- **Alternatives:** Leaving archived variations on the canvas in a muted stack; treating archive as a longer-lived discard that is cleaned up later.
+- **Consequences:** Discarded variations can still be cleaned up after a restart. Archived variations remain until the designer restores or discards them. Letters of archived variations can be reused by later options.
+
+## DEC_046 --- Chat keeps past explorations and history collapsed
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Past explorations and History stay on the selected node in chat. Each starts as a one-line summary with a count. Opening one shows a scrolling list, including archived and discarded variations. Open lists share an area at most 16rem tall so the conversation stays visible.
+- **Reason:** Those records can grow and were crowding the conversation. The designer can still open them from the node without leaving chat.
+- **Alternatives:** Moving past explorations to a separate tab; leaving both lists fully open above the conversation.
+- **Consequences:** Chat stays the default view of that pane. Opening a history list is one extra step.
+
+## DEC_047 --- Previews can be rendered at chosen viewport sizes
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The enlarged preview and comparison can switch among Desktop (1280 × 800), Tablet (768 × 1024) and Mobile (390 × 844). Each capture records its viewport size, and that size is shown with the preview. Canvas cards keep the default desktop capture. Compared previews use the same viewport.
+- **Reason:** Stage 3 starts REQ_018 so a developer can inspect responsive layout in the same review workflow.
+- **Alternatives:** A free-form width and height; changing the canvas cards to the chosen viewport.
+- **Consequences:** Switching viewport requests a new capture. Live previews use the same size as the capture. Agent previews stay on the default desktop viewport.
+
+## DEC_048 --- Explorations need a page, layout or component
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** An exploration belongs to a page, layout, component or element. The cockpit refuses variations of the whole application. With nothing selected, **Show 3 options** stays unavailable until a node is selected or a request is typed. A typed unscoped exploration is inferred or asked by the agent.
+- **Reason:** Three alternatives of the whole application are hard to review, weakly scoped, and a poor default when the canvas has no selection.
+- **Alternatives:** Allowing whole-application variations; always asking the designer to select a node before any unscoped exploration.
+- **Consequences:** Direct edits of the whole application, such as adding a page, are unchanged. Unscoped typed explorations still depend on the agent inferring or asking.
+
+## DEC_049 --- Chat carries structured exploration constraints
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** **Constraints** in chat sets layout, density, the aspects that may change, and the number of options. Those limits stay in place until the designer resets them, travel with each request, including a queued request, and are included in the design brief sent to the agent.
+- **Reason:** Stage 3 starts REQ_033 so the designer can set repeatable exploration limits without rewriting them in every message.
+- **Alternatives:** Asking the designer to write constraints only in chat; resetting constraints after each send.
+- **Consequences:** Default constraints are omitted from the request. The Show options button follows the chosen count. Saved constraint sets for later reuse remain Stage 4.
+
+## DEC_050 --- Explorations can target a secondary state
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** **State** in chat chooses the default state or hover, focus, active, disabled, loading, empty or error. Explorations target the default state unless another state is chosen. The chosen state stays in place until the designer sets it back to Default state, travels with each request, and is recorded on the exploration and its variations. Variation captures apply hover, focus, active and disabled. On a page, hover and active are applied to the controls and hover-styled elements outside page navigation, so a hover exploration of several elements can be reviewed in one capture. Focus uses the first control outside page navigation. Loading, empty and error mark the preview so the implementation can show that presentation. Viewport remains a separate preview control from REQ_018.
+- **Reason:** Stage 3 starts REQ_034 so a developer can move from the default state to interaction states in the same workflow.
+- **Alternatives:** Asking the designer to name the state only in chat; treating viewport as the State control; resetting the state after each send.
+- **Consequences:** Default state is omitted from the request. Canvas cards of the design line stay on the default state. A duplicate keeps the original variation's state.
+
+## DEC_051 --- Design-system context points at existing files
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** `get_context` includes a summary of the host project's design-system sources, computed from the design workspace on demand. The summary names the styling approach, UI libraries, and the paths of token, style, component and config files. It does not copy token values or write a duplicate summary into the project. The agent is instructed to inspect those files before changing UI.
+- **Reason:** REQ_050 so the agent can find the host design system without the cockpit requiring a particular styling library.
+- **Alternatives:** Copying token values into the prompt; writing a generated design-system file into the repository; a separate `get_design_system` operation.
+- **Consequences:** Discovery stays in core. The Design system label from REQ_051 continues to use the same file-path heuristics. No new designer surface is required.
+
+## DEC_052 --- Removing the cockpit leaves applied changes in place
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** `cockpit remove` deletes cockpit files, private refs, state and remaining variation workspaces. Applied changes stay on the source branch. Unapplied design-line changes block removal unless the developer applies them first or passes `--force`. The command refuses to run while the cockpit is listening.
+- **Reason:** REQ_055 so a host project can be left without leftover workspaces, while integrated work that was applied is not undone.
+- **Alternatives:** Applying unapplied design automatically during removal; leaving worktrees for the developer to delete by hand; a designer-facing remove control in the cockpit UI.
+- **Consequences:** Removal does not modify source files. Discarding unapplied design requires an explicit `--force`.
+
+## DEC_053 --- Pages Router is the second framework adapter
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Stage 4 adds a Next.js Pages Router adapter beside the App Router adapter. Detection prefers the App Router when both `app/` and `pages/` exist. Pages Router previews mount under `pages/cockpit-preview`, with a revision API route. `_app` is discovered as the root layout. Core services still talk only to the adapter interface.
+- **Reason:** REQ_004 so a second Next.js routing convention can use the same cockpit without putting Pages Router knowledge in core.
+- **Alternatives:** Supporting Vite or Remix first; treating a hybrid App Router and Pages Router project as Pages Router; requiring the designer to name the adapter.
+- **Consequences:** Next.js code stays in the framework adapters. Other frameworks remain later work.
+
+## DEC_054 --- Claude Code and Codex as additional cockpit-driven agents
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** Stage 4 adds Claude Code and Codex adapters behind the existing agent interface. Grok Build remains the default. The cockpit selects the adapter with `--agent`, `COCKPIT_AGENT`, or `.cockpit/config.json`. Each adapter owns its availability check and credentials. Claude Code receives cockpit operations through an in-process MCP server. Codex receives them through a loopback MCP server hosted for that session.
+- **Reason:** REQ_048 so more than one coding agent can be driven from cockpit chat without leaking agent-specific authentication into the request service.
+- **Alternatives:** Keeping Grok Build as the only cockpit-driven agent and relying on external mode for others; exposing a designer-facing agent picker in the cockpit UI.
+- **Consequences:** Agent-specific SDKs stay in their adapters. Switching agents starts a new conversation because stored session IDs belong to one adapter. Shared review remains later work.
+
+## DEC_055 --- Chat constraint and state controls name their purpose
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The chat **Constraints** control keeps that name and adds a tooltip that lists layout, density, what may change, and the number of options. The **State** control shows **Default state** until another state is chosen, and a tooltip names the default state and secondary states.
+- **Reason:** The closed controls sat beside the chat input as Constraints and Default, which did not say what they changed.
+- **Alternatives:** Renaming Constraints to Limits; showing State only as a prefix on the closed control; leaving the explanation only inside the open popover and menu.
+- **Consequences:** The product vocabulary stays Constraints and State. The resting state is labelled Default state, matching `CONCEPTS.md`.
+
+## DEC_056 --- Popup triggers show a chevron
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** A labelled Menu or Popover trigger shows a chevron beside its label. The chevron turns when the popup is open. Chat **Constraints** and **State** use that pattern. An icon-only Menu trigger, such as Theme, stays without a chevron.
+- **Reason:** Constraints and Default state sat beside Show 3 options as the same kind of button, so it was unclear that clicking them would open options.
+- **Alternatives:** Relying on a tooltip; renaming the buttons to “Constraints…”; using a ghost style without a chevron.
+- **Consequences:** Labelled popup triggers in the design system share the chevron. Show 3 options stays an action without one. The State trigger is named by its visible label, **Default state** or the chosen secondary state, so the chevron does not turn it into a square icon button.
+
+## DEC_057 --- Constraint and state controls wait for a scope
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** With nothing selected and an empty input, **Constraints** and **State** stay unavailable, matching **Show 3 options**. A tooltip asks the designer to select a page or component first. Typing a request, or selecting a node, makes them available again.
+- **Reason:** Those controls sat beside a disabled Show 3 options while the scope was the whole application, which suggested an exploration could start without a page or component.
+- **Alternatives:** Leaving the controls available as session settings; disabling them only when Show 3 options is unavailable and the input is empty, which is the chosen rule; requiring a selection even after a request is typed.
+- **Consequences:** Chosen constraints and state stay in place while the controls are unavailable. A typed unscoped request can still set them before send.
+
+## DEC_058 --- Shared review is withdrawn
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** REQ_056 and REQ_057 are withdrawn. The cockpit does not share unapplied variations with reviewers who do not run it locally, and it does not record outside approvals.
+- **Reason:** The product is a local tool for developers who design. The cockpit already compares, chooses and records decisions on the developer's machine. After Apply, ordinary pull-request review covers the chosen design. Sharing and approval would need hosting, accounts or a public review surface, which `MVP_SCOPE.md` lists as out of scope.
+- **Alternatives:** Exporting captures and briefs as a static review package; a hosted review link; keeping the requirements for a later audience of product designers and agencies.
+- **Consequences:** Stage 4 remaining work is REQ_058. Decision records stay local. Vision items for client-facing review stay long-term direction and are not planned work.
+
+## DEC_059 --- Reusable exploration patterns are withdrawn
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** REQ_058 is withdrawn. The cockpit does not save named design briefs or constraint sets for later reuse.
+- **Reason:** REQ_033 already keeps chosen constraints in place for later requests until the designer resets them. The chat message is the brief. Explorations and decision records already keep past briefs. A saved-pattern library would add naming, listing and applying without changing the core workflow.
+- **Alternatives:** Saving constraint sets only; reusing a brief from decision history; keeping the current session constraints across a cockpit restart.
+- **Consequences:** Stage 4 planned requirements are REQ_004 and REQ_048, both implemented. Vision items for reusable exploration patterns stay long-term direction and are not planned work. DEC_049's note that saved constraint sets remain Stage 4 is superseded.
+
+## DEC_060 --- The library is named Designspan
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The library, npm package and command-line name are Designspan and `designspan`. The visual workspace remains the cockpit. Project files stay under `.cockpit/`, private refs stay under `refs/cockpit/`, and the agent environment variable remains `COCKPIT_AGENT`.
+- **Reason:** The previous name, Architecture-Aware Design Cockpit, is too long for a library. Variations is already an npm package for Next.js UI alternatives. Designspan names seeing and choosing across the span of the app's design, and `designspan` is unused on npm.
+- **Alternatives:** Variations; Cockpit; Chooseline; Lookwork.
+- **Consequences:** `npx designspan` starts the cockpit. Initialisation writes a Designspan pointer in `AGENTS.md` and replaces the previous pointer on the next init. Historical decisions keep the command names they recorded.
+
+## DEC_061 --- Designspan runs on Windows
+
+**Date:** 31 December 2026 · **Status:** Accepted
+
+- **Decision:** The library runs on macOS and Windows. Linux stays out of scope.
+- **Reason:** The Mac-only cache path, clone command, process-group stop, browser open and file links were implementation limits, not product limits. Developers on Windows should be able to use the same cockpit workflow.
+- **Alternatives:** Keep the MVP on macOS only; support Linux at the same time.
+- **Consequences:** Worktrees use the Windows user cache, a full `node_modules` copy, directory junctions and process-tree stop. `REQ_002` applies on Windows as well as macOS. The first copy of a large dependency tree is slower on Windows than the macOS clone.
+
+## DEC_062 --- The first public package is designspan 0.1.0
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The npm package is public, named `designspan`, versioned `0.1.0`, and licensed under MIT. The published files are the built CLI, the built cockpit UI, the README and the license.
+- **Reason:** `REQ_001` needs a package a developer can install or run with `npx designspan`. The earlier `0.0.0` private package could not be published.
+- **Alternatives:** Keep the package private; publish under a scoped name.
+- **Consequences:** `npx designspan` is the documented start command. Publishing runs typecheck, tests and the build first. Node.js 22.13 is the minimum because the default Grok Build SDK requires it.

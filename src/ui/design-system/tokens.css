@@ -1,0 +1,70 @@
+:root,
+[data-color-scheme="system"] {
+  color-scheme: light dark;
+}
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+:root,
+[data-color-scheme] {
+  --canvas: light-dark(#f1f1f2, #1c1c1e);
+  --canvas-dot: light-dark(#d4d4d8, #343438);
+  --surface: light-dark(#ffffff, #262628);
+  --surface-raised: light-dark(#ffffff, #303033);
+  --surface-hover: light-dark(#f0f0f2, #333336);
+  --border: light-dark(#e2e2e5, #3c3c40);
+  --border-strong: light-dark(#8a8a92, #7c7c85);
+  --text: light-dark(#1d1d1f, #f2f2f3);
+  --text-muted: light-dark(#63636b, #a8a8b0);
+  --accent: light-dark(#0b63d6, #4c9bff);
+  --accent-subtle: light-dark(#e3eeff, #1f3554);
+  --on-accent: light-dark(#ffffff, #0b1424);
+  --success: light-dark(#1a7f45, #4cc38a);
+  --warning: light-dark(#9a5b00, #e8a33d);
+  --danger: light-dark(#c62828, #ff7b72);
+  --variation: light-dark(#7c3aed, #b48cff);
+  --building: light-dark(#0b63d6, #6fb0ff);
+
+  --ck-radius-control: 4px;
+  --ck-radius-card: 8px;
+  --ck-radius-dialog: 12px;
+  --control-height: 28px;
+  --control-height-compact: 24px;
+  --topbar-height: 44px;
+  --ck-shadow-float: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4)), 0 8px 24px -8px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.6));
+  --motion-fast: 100ms;
+  --motion-base: 160ms;
+  --motion-slow: 280ms;
+
+  --ui-background: var(--surface);
+  --ui-foreground: var(--text);
+  --ui-muted: var(--surface-hover);
+  --ui-muted-foreground: var(--text-muted);
+  --ui-border: var(--border);
+  --ui-input: var(--border-strong);
+  --ui-primary: var(--accent);
+  --ui-primary-foreground: var(--on-accent);
+  --ui-destructive: var(--danger);
+  --ui-ring: var(--accent);
+  --ui-ring-border: var(--accent);
+  --ui-shadow: var(--ck-shadow-float);
+  --ui-radius: var(--ck-radius-control);
+  --ui-spacing: 4px;
+  --ui-font-size: 12px;
+  --ui-line-height: 1.4;
+  --ui-font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --ui-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-color-scheme] {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

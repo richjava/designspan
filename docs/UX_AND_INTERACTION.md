@@ -1,0 +1,372 @@
+# UX and Interaction: Designspan
+
+**Document:** `UX_AND_INTERACTION.md`\
+**Status:** Draft for review\
+**Version:** 0.2\
+**Date:** 30 December 2026\
+**Related documents:** `VISION.md`, `PRODUCT_PRINCIPLES.md`, `CONCEPTS.md`, `PRODUCT_REQUIREMENTS.md`
+
+------------------------------------------------------------------------
+
+## 1. Purpose
+
+This document describes how the cockpit looks and behaves. It covers the full product. Interactions marked with a later stage, such as *(S2)*, follow the stages in `PRODUCT_REQUIREMENTS.md`.
+
+The visual design of the cockpit is defined in `DESIGN_SYSTEM.md`.
+
+The primary user is a developer who designs. They are comfortable with code, but they come to the cockpit to make design decisions quickly.
+
+## 2. Experience goals
+
+1. **See the app as a tree.** The structure of the application and the look of each part are visible in one place.
+2. **Point and ask.** Selecting something and typing a request is the whole of the core interaction.
+3. **Never manage versions.** Saving, branching and merging happen out of sight.
+4. **Everything is reversible.** Undo replaces confirmation for routine actions.
+5. **Stay in flow.** Work in progress never locks the cockpit.
+
+## 3. Layout
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│  Project   Undo  Redo            Saved        Apply to feature/dash  │
+├────────────┬─────────────────────────────────────┬───────────────────┤
+│            │                                     │                   │
+│  Outline   │               Canvas                │       Chat        │
+│            │        visual tree of previews      │                   │
+│            │                                     │  Scope: Sidebar   │
+│            │                                     │  [ Ask ... ]      │
+└────────────┴─────────────────────────────────────┴───────────────────┘
+```
+
+| Area | Role |
+|---|---|
+| **Top bar** | Project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. |
+| **Outline** | Compact navigation of the architecture. Collapsible. |
+| **Canvas** | The visual tree. The main working area. |
+| **Chat** | Conversation with the agent, scoped to the selection. Collapsible. |
+
+The layout is designed for desktop screens.
+
+## 4. Starting up
+
+*REQ_001, REQ_002, REQ_005, REQ_061*
+
+1. The developer runs the start command in their project.
+2. The cockpit opens in the browser and shows the outline as soon as discovery finds the pages.
+3. Preview cards fill in progressively, starting with what is visible.
+4. The design line is created from the developer's current branch, including uncommitted changes. No prompt is shown.
+
+Reopening the cockpit returns to the same design line, canvas position and expanded branches.
+
+If the project is unsupported or the agent cannot be reached, the cockpit says what is missing and how to fix it.
+
+## 5. The canvas
+
+### 5.1 Visual tree
+
+*REQ_019, REQ_020*
+
+- The tree grows from left to right: application, then pages, then their components.
+- Each node is a card with its name and a preview.
+- The tree opens showing pages and their first level of components. Deeper levels start collapsed.
+- A control on each card expands or collapses its children and shows how many there are.
+- The layout is automatic. Cards cannot be dragged into new positions.
+
+### 5.2 Node card
+
+*REQ_013, REQ_014, REQ_026*
+
+A node card shows:
+
+- The node's name.
+- Its preview.
+- A count of variations, when there are any.
+- A quiet indicator when the preview is partial, stale or unavailable.
+- An **Uncertain** indicator when discovery could not confirm the relationship.
+
+Route and harnessed previews carry no badge. Hovering over an indicator explains it.
+
+### 5.3 Moving around
+
+- Scroll or drag the background to pan.
+- Pinch or use zoom controls to zoom. A fit control shows the whole tree.
+- Selecting a card highlights it and the path back to the application.
+- Shift-click, Cmd-click or Ctrl-click adds or removes a card from the comparison selection.
+- Arrow keys move the selection between parent, child and sibling nodes.
+
+### 5.4 Variations on the canvas
+
+*REQ_021, REQ_022*
+
+Variations are stacked below their node, visually distinct from child components.
+
+```
+[ Dashboard ]──[ Sidebar ]──[ Navigation ]
+                    ╎
+                    ├──[ A: Compact ]
+                    ├──[ B: Expanded ]
+                    └──[ C: Minimal ]
+```
+
+- Each variation card shows a short letter and name, its preview and its visible state. A variation created for a secondary state shows that state.
+- A duplicate is attached to the variation it was copied from.
+- Clicking the variation count on a node collapses or shows its variations. New variations open the stack again.
+- A collapsed node shows how many variations are inside it.
+- The up and down arrow keys move through a node's variations on the way to its siblings.
+
+### 5.5 Enlarged preview
+
+*REQ_016, REQ_017, REQ_018, REQ_024*
+
+Double-clicking a card, or pressing Space, opens a large preview over the canvas.
+
+- The selection and chat scope stay the same.
+- Arrow keys step through the variations of the same node.
+- Escape returns to the canvas.
+- A switch moves between isolated, parent and page context. Switching context keeps the selected scope.
+- A Capture / Live switch opens a running, interactive preview of the same implementation. Live uses the same context as the capture.
+- The viewport size can be changed among Desktop, Tablet and Mobile. The size is shown with the preview.
+- When a variation was created for a secondary state, the enlarged preview shows that state with the capture.
+
+### 5.6 Comparison
+
+*REQ_025*
+
+The designer selects two or more cards and chooses **Compare**. The previews appear side by side at the same scale. A context switch and a viewport switch apply to every compared preview.
+
+## 6. The outline
+
+*REQ_023, REQ_026*
+
+- Lists the same nodes as the canvas.
+- Selection is shared with the canvas in both directions.
+- Shows a variation count and a working indicator beside each node. A collapsed node includes the variations inside it.
+- Marks a node whose relationship is uncertain.
+- A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field. Duplicate names are distinguished by path.
+
+## 7. Chat
+
+### 7.1 Scope
+
+*REQ_028*
+
+- The current scope is shown above the input, for example `Dashboard › Sidebar › B: Expanded`.
+- Clicking a part of that path widens the scope.
+- With nothing selected, the scope is the whole application.
+- Each message records the scope it was applied to.
+- When the selected node is uncertain, the chat explains why and offers **Confirm** and **Hide**. Confirm keeps the node. Hide removes it. Both are design-line revisions and can be undone. The designer can also ask the agent to confirm, hide or reparent the node.
+
+#### Inferring the intended scope
+
+The selection is the starting point. The agent also reads the request to work out what the designer means. This applies when:
+
+- The request does not seem to fit the selected item, for example "make the footer darker" while Header is selected.
+- Nothing is selected and the request seems to refer to a particular node.
+
+The agent then decides based on its confidence:
+
+- **Confident:** it goes ahead on the node it inferred. The canvas selection moves to that node, and the reply says which node was changed. The designer can undo the change or tell the agent it chose the wrong one.
+- **Not confident:** it asks before changing anything. The question offers the likely nodes as one-click choices and highlights them on the canvas.
+
+A request that fits the selection is applied to the selection.
+
+The designer can ask for a page or component that does not exist yet. After the agent implements it, the new node appears in the outline and on the canvas, and the selection moves to it.
+
+### 7.2 How requests are interpreted
+
+*REQ_029, REQ_030, REQ_064*
+
+| Selection | Request | Result |
+|---|---|---|
+| Node | "Make the header shorter" | Direct edit to the current design |
+| Node | "Show me three options for this" | Exploration with three variations |
+| Whole application | "Show me three options for this" | The agent infers a page or component, or asks which one to explore |
+| Variation | "Make the numbers bigger" | Refinement of that variation |
+| Variation | "Keep this and try a darker version" | Duplicate of that variation, then a refinement of the copy |
+| Either | "Undo that" | Reverts the last change in scope |
+| Either | "Go with B" | Chooses variation B |
+| Either | "Get rid of C" | Discards variation C |
+| Either | "Archive B" | Archives variation B for later reference |
+| Either | "Bring B back" | Restores archived or discarded variation B |
+| Whole application or a node | "Add a billing page" | Direct edit that creates the missing page or component |
+
+If a request is ambiguous, the agent makes a direct edit or refinement, because that is reversible. The reply states what kind of change was made.
+
+### 7.3 Quick actions
+
+*REQ_029, REQ_033, REQ_034*
+
+Small actions beside the input start common requests:
+
+- **Show 3 options** asks for alternatives, with a default of three. If the input is empty, it requests that many options for the selected page, layout or component. If the designer has typed a request, that text is the brief. With nothing selected and an empty input, the button stays unavailable and asks the designer to select a page or component first. With nothing selected and a typed request, the agent infers the node or asks. A tooltip on the button says which of those it will do. The label follows the number of options set in Constraints.
+- **Constraints** opens controls for layout, density, what may change, and the number of options. The closed control shows a chevron so it reads as a popup. A tooltip names those limits. With nothing selected and an empty input, the control stays unavailable and asks the designer to select a page or component first. The chosen limits stay in place for later requests until the designer resets them, and they are included in the design brief sent to the agent.
+- **State** chooses the default state or a secondary state such as hover, focus, active, disabled, loading, empty or error. The closed control shows **Default state** until another state is chosen, and a chevron so it reads as a menu. A tooltip names the choice. With nothing selected and an empty input, the control stays unavailable and asks the designer to select a page or component first. Explorations target the default state unless another state is chosen. The chosen state stays in place until the designer sets it back to Default state, and it is included in the design brief sent to the agent.
+
+These send a request. Chat remains the main way to direct the agent.
+
+### 7.4 While the agent works
+
+*REQ_027, REQ_067*
+
+- The affected cards immediately enter the building animation described in section 8.1.
+- An exploration builds its variations in parallel.
+- The chat shows short progress updates.
+- The designer can select and inspect other nodes.
+- Further requests can be sent while a request is running. They wait in a queue, keep the scope they were sent with, and start in order after the current request finishes.
+- A queued request can be removed before it starts.
+- A stop control cancels the running request and leaves the previous revision in place. Queued requests stay, and they wait until the designer continues them.
+- *(S2)* When an external agent is working, the chat says so, the affected cards show the building state, and cockpit chat queues further requests until that work finishes.
+
+### 7.5 Agent replies
+
+*REQ_032*
+
+Replies are brief: what changed, and anything the designer should check. Technical detail is available behind a disclosure.
+
+## 8. Working with variations
+
+### 8.1 Visible states
+
+*REQ_038*
+
+| State | Appearance |
+|---|---|
+| **Building** | An animated treatment on the card, described below |
+| **Ready** | Normal card |
+| **Chosen** | Highlighted card |
+| **Failed** | Card with a short reason and a Retry action |
+
+#### Building animation
+
+The building state is a signature moment of the cockpit. It should feel crafted and delightful while still telling the designer that work is happening.
+
+- A soft shimmer of light sweeps across the affected card, and a glow travels along its border.
+- The connection from the parent node carries a gentle pulse towards the card.
+- A new variation grows out of its node with a faint, sketch-like outline before its preview arrives.
+- When the work finishes, the new preview resolves into place with a brief reveal.
+- The same treatment applies to a node being edited directly.
+- The animation stays subtle enough that several cards building at once do not overwhelm the canvas.
+- When the system asks for reduced motion, a static highlight is used instead.
+
+The exact visual design will be refined during prototyping.
+
+### 8.2 Card actions
+
+Hovering over or selecting a variation card reveals **Choose**, **Duplicate**, **Archive** and **Discard**.
+
+**Duplicate** creates a copy of the variation beside the original and selects the copy, ready for the next request.
+
+**Archive** takes a ready variation off the canvas and keeps it for reference. A notice offers **Undo**.
+
+### 8.3 Choosing
+
+*REQ_039, REQ_040*
+
+1. The designer clicks **Choose**.
+2. The node's card updates to the chosen design.
+3. The other variations of that node are cleared automatically.
+4. A notice confirms the change and offers **Undo**, which restores the previous design and the cleared variations.
+
+### 8.4 Discarding
+
+*REQ_041*
+
+Discarding removes the card at once and shows a notice with **Undo**. Discarded variations can also be restored from the node's history during the session.
+
+### 8.5 Shared components
+
+*REQ_009 (S2)*
+
+When a node is a shared component, selecting it shows the other usages. The chat scope names how many other places use it and lists those usages. Clicking a usage selects it. Visible cards of the other usages are marked on the canvas. The designer can ask to change only this usage.
+
+### 8.6 Design-system changes
+
+*REQ_051 (S2)*
+
+A variation that changes shared tokens or design-system components carries a label saying so. Selecting that variation lists the files in chat, so the designer sees the design-system change before choosing it.
+
+## 9. History and undo
+
+*REQ_042, REQ_062, REQ_063*
+
+- The top bar shows **Saving** or **Saved**.
+- Undo and redo apply to the selected variation, or to the current design when a node is selected.
+- The standard keyboard shortcuts work whenever the focus is outside a text field.
+- A history list on a node or variation shows its revisions by their request. Selecting one previews it, and it can be restored. Discarded variations of that node can be restored from the same list during the session. Archived variations of that node stay listed after a restart; selecting one previews it, and it can be restored or discarded. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
+- Decision history for past explorations is available from the node. Each record shows the brief, the outcome, the agent report and a capture where one exists. A shared component shows the same history from any of its usages. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
+
+## 10. Applying to the project
+
+*REQ_065, REQ_066*
+
+- The Apply action names the source branch and shows how many design changes are waiting.
+- It is hidden or inactive when there is nothing to apply.
+- Clicking it commits the design changes to the source branch and confirms the result.
+- If the source branch has moved on, the cockpit reconciles automatically.
+- If a conflict cannot be resolved, the cockpit explains which files are involved and offers to let the agent resolve it or to open the details.
+- If the design builds on uncommitted work, the cockpit lists those files and offers to include them in the same commit.
+- If a different branch is checked out, the cockpit asks which branch should receive the design.
+- After applying, undo starts again from the applied design.
+
+## 11. Problems and interruptions
+
+*REQ_013, REQ_037, REQ_053, REQ_066*
+
+| Situation | Behaviour |
+|---|---|
+| Preview unavailable | The card says why and offers to have the agent fix the preview. A component that needs props gets a generated harness first. |
+| Variation failed | The card offers Retry or Discard. Other work continues. |
+| Out-of-scope changes remain | After the agent has had one chance to correct them, the card carries a label listing what else changed. |
+| A variation changes the design system | The card carries a **Design system** label, and chat lists the files when that variation is selected. |
+| Agent unavailable | Chat explains the problem. The canvas stays usable. |
+| Code changed outside the cockpit | The architecture refreshes and affected previews update, without a manual refresh. If a node is removed, the top bar names it. |
+| Repository busy with another Git operation | The cockpit explains and waits for the developer to finish it. |
+
+Modal dialogs are reserved for situations where the cockpit cannot continue safely.
+
+## 12. Developer details
+
+*REQ_043*
+
+A developer panel, closed by default, shows the source file, the changes in the selection, the branch names and the revision log. The designer can open a node's source file in their editor. The main interface keeps design language: Saved, Undo and Apply.
+
+## 13. Language
+
+| Use | Avoid in the main interface |
+|---|---|
+| Variation, option | Branch, worktree |
+| Choose | Merge, select and integrate |
+| Apply to `branch name` | Push, rebase |
+| Undo, history | Commit, revert commit |
+| Saved | Committed |
+
+## 14. Keyboard
+
+*REQ_060, REQ_069*
+
+| Key | Action |
+|---|---|
+| Arrow keys | Move between nodes and variations |
+| Space | Open or close the enlarged preview |
+| ← → | Move between variations in the enlarged preview |
+| Enter | Focus the chat input |
+| Shift + Enter | Add or remove the selected card from the comparison |
+| Escape | Close the enlarged preview or leave the chat input |
+| Cmd/Ctrl + Z | Undo |
+| Cmd/Ctrl + Shift + Z | Redo |
+| ? | Show keyboard shortcuts |
+| Cmd/Ctrl + K | Search for a node |
+
+The top-bar **Keyboard shortcuts** control and `?` open a sheet of the shortcuts that currently work. Modifier keys use the labels for the current machine. `?` typed in chat stays in the message. Cmd/Ctrl+K focuses node search, including from chat.
+
+Skip links jump to Architecture, Canvas and Chat, and to Developer details while that panel is open. Cards, outline rows and variation labels include path and status so they can be told apart with assistive technology.
+
+## 15. Example session
+
+1. The developer starts the cockpit and sees their dashboard app as a tree.
+2. They select **Sidebar** and type "Give me three cleaner options."
+3. Three cards appear beside Sidebar and fill in as each is ready.
+4. They enlarge option B and type "Make the icons smaller." B updates in place.
+5. They click **Choose** on B, and the other options are cleared.
+6. They select **Header** and type "Reduce the padding." The header updates directly.
+7. They click **Apply to feature/dashboard** and return to their editor.

@@ -1,0 +1,157 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@import "./design-system/tokens.css";
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-variation: var(--variation);
+  --color-building: var(--building);
+
+  --font-sans: var(--ui-font-sans);
+  --font-mono: var(--ui-font-mono);
+  --text-caption: 11px;
+  --text-caption--line-height: 16px;
+  --text-body: 12px;
+  --text-body--line-height: 16px;
+  --text-title: 13px;
+  --text-title--line-height: 18px;
+  --text-heading: 16px;
+  --text-heading--line-height: 22px;
+
+  --radius-control: var(--ck-radius-control);
+  --radius-card: var(--ck-radius-card);
+  --radius-dialog: var(--ck-radius-dialog);
+  --shadow-float: var(--ck-shadow-float);
+  --spacing-control: var(--control-height);
+  --spacing-control-compact: var(--control-height-compact);
+  --spacing-topbar: var(--topbar-height);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ui-font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-slot]:focus-visible,
+[data-slot="tree-item"]:focus-visible > [data-slot="tree-label"],
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+[data-slot="tooltip-content"] {
+  font-size: 11px;
+}
+
+.canvas-grid {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.preview-loading {
+  background: linear-gradient(100deg, var(--surface-hover) 30%, var(--surface) 50%, var(--surface-hover) 70%);
+  background-size: 200% 100%;
+  animation: preview-loading 1.4s linear infinite;
+}
+@keyframes preview-loading {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.preview-reveal {
+  animation: preview-reveal var(--motion-slow) ease-out;
+}
+@keyframes preview-reveal {
+  from { opacity: 0; }
+}
+.building-card {
+  outline: 1px solid var(--building);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--building) 32%, transparent);
+  animation: building-glow 1.8s ease-in-out infinite;
+}
+.building-shimmer {
+  background: linear-gradient(105deg, transparent 32%, color-mix(in srgb, var(--building) 24%, transparent) 50%, transparent 68%);
+  background-size: 220% 100%;
+  animation: building-shimmer 1.6s linear infinite;
+}
+.building-sketch {
+  border-style: dashed;
+  border-color: var(--building);
+}
+@keyframes building-glow {
+  0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--building) 18%, transparent); }
+  50% { box-shadow: 0 0 18px color-mix(in srgb, var(--building) 42%, transparent); }
+}
+@keyframes building-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+.react-flow .building-edge .react-flow__edge-path {
+  stroke: var(--building);
+  stroke-dasharray: 6 8;
+  animation: building-pulse 1.2s linear infinite;
+}
+@keyframes building-pulse {
+  to { stroke-dashoffset: -28; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-loading,
+  .preview-reveal,
+  .building-card,
+  .building-shimmer,
+  .react-flow .building-edge .react-flow__edge-path { animation: none; }
+  .building-shimmer { display: none; }
+}
+
+.react-flow .react-flow__edge-path {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.react-flow .tree-edge-active .react-flow__edge-path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.react-flow__attribution {
+  background: transparent;
+}
+.react-flow__attribution a {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+.react-flow__node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.react-flow .variation-edge .react-flow__edge-path {
+  stroke: var(--variation);
+  stroke-dasharray: 4 4;
+}

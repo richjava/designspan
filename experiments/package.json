@@ -1,0 +1,1 @@
+{"name":"cockpit-experiments","private":true,"type":"module","dependencies":{"@cursor/sdk":"^1.7.0","zod":"^4.6.7"}}

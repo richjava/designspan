@@ -1,0 +1,58 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { discoverArchitecture } from "../src/core/architecture/discover";
+import { ensureGeneratedHarnesses, GENERATED_HARNESS, harnessFor } from "../src/core/previews/harness";
+import { linkDirectory } from "../src/core/platform";
+import { nextjs } from "../src/frameworks/nextjs";
+
+const fixture = fs.realpathSync(path.resolve(import.meta.dirname, "../fixtures/nextjs-app"));
+
+describe("generated harnesses", () => {
+  let dir: string;
+
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("writes sample props for components that need them", () => {
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-harness-")));
+    for (const name of fs.readdirSync(fixture)) {
+      if (name === "node_modules" || name === ".next" || name === ".cockpit") continue;
+      fs.cpSync(path.join(fixture, name), path.join(dir, name), { recursive: true });
+    }
+    linkDirectory(path.join(fixture, "node_modules"), path.join(dir, "node_modules"));
+    const model = discoverArchitecture(dir, nextjs);
+    ensureGeneratedHarnesses(dir, model);
+
+    const header = model.nodes["page://Header"]!;
+    const card = model.nodes["page://Statistics/StatCard"]!;
+    const headerFile = harnessFor(dir, header);
+    const cardFile = harnessFor(dir, card);
+    expect(headerFile).toBeTruthy();
+    expect(cardFile).toBeTruthy();
+    const headerSource = fs.readFileSync(path.join(dir, headerFile!), "utf8");
+    const cardSource = fs.readFileSync(path.join(dir, cardFile!), "utf8");
+    expect(headerSource.startsWith(GENERATED_HARNESS)).toBe(true);
+    expect(headerSource).toContain("title=");
+    expect(cardSource).toContain("stat=");
+    expect(cardSource).toContain('"label":');
+  });
+
+  it("leaves a custom harness in place", () => {
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-harness-")));
+    for (const name of fs.readdirSync(fixture)) {
+      if (name === "node_modules" || name === ".next" || name === ".cockpit") continue;
+      fs.cpSync(path.join(fixture, name), path.join(dir, name), { recursive: true });
+    }
+    linkDirectory(path.join(fixture, "node_modules"), path.join(dir, "node_modules"));
+    const model = discoverArchitecture(dir, nextjs);
+    const header = model.nodes["page://Header"]!;
+    fs.mkdirSync(path.join(dir, ".cockpit/previews"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".cockpit/previews/Header.tsx"), "export default function Preview() { return null; }\n");
+    ensureGeneratedHarnesses(dir, model);
+    expect(fs.readFileSync(path.join(dir, ".cockpit/previews/Header.tsx"), "utf8")).toContain("return null");
+    expect(harnessFor(dir, header)).toBe(".cockpit/previews/Header.tsx");
+  });
+});

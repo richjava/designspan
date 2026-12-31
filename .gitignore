@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.scratch/
+.DS_Store
+.env
+.env.*
+!.env.example
+dist/
+*.tgz
+fixtures/**/.cockpit/

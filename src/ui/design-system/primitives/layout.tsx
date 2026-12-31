@@ -1,0 +1,77 @@
+import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from "@ui-sdk/react/tree";
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+
+export function Panels({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <Resizable autoSaveId={id} aria-label={label} className="h-full min-h-0 rounded-none border-0">
+      {children}
+    </Resizable>
+  );
+}
+
+export function Panel({ className, ...props }: Omit<ComponentProps<typeof ResizablePanel>, "className"> & { className?: string }) {
+  return <ResizablePanel className={clsx("flex flex-col p-0", className)} {...props} />;
+}
+
+export function PanelHandle({ label }: { label: string }) {
+  return <ResizableHandle aria-label={label} />;
+}
+
+export interface TreeNode {
+  id: string;
+  label: string;
+  name?: string;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  children?: TreeNode[];
+}
+
+function Items({ nodes }: { nodes: TreeNode[] }) {
+  return nodes.map((node) => (
+    <TreeItem key={node.id} value={node.id} label={node.label} className="flex flex-wrap items-center">
+      <TreeItemLabel className="h-control min-w-0 flex-1 gap-1.5 data-selected:bg-accent-subtle data-selected:font-semibold data-selected:text-text">
+        {node.children?.length ? (
+          <TreeItemIndicator>
+            <ChevronDown aria-hidden="true" className="size-3.5" />
+          </TreeItemIndicator>
+        ) : null}
+        {node.icon}
+        <span className="truncate">{node.label}</span>
+        {node.name && node.name !== node.label ? <span className="sr-only">{node.name.slice(node.label.length)}</span> : null}
+      </TreeItemLabel>
+      {node.badge && <span className="ml-auto shrink-0 pr-1" aria-hidden="true">{node.badge}</span>}
+      {node.children?.length ? (
+        <TreeGroup className="w-full">
+          <Items nodes={node.children} />
+        </TreeGroup>
+      ) : null}
+    </TreeItem>
+  ));
+}
+
+export function TreeView({
+  label,
+  nodes,
+  value,
+  onChange,
+  defaultExpanded,
+  expanded,
+  onExpandedChange,
+}: {
+  label: string;
+  nodes: TreeNode[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+  defaultExpanded?: string[];
+  expanded?: string[];
+  onExpandedChange?: (ids: string[]) => void;
+}) {
+  return (
+    <Tree aria-label={label} value={value} onValueChange={(id) => onChange(typeof id === "string" ? id : null)} defaultExpanded={defaultExpanded} expanded={expanded} onExpandedChange={onExpandedChange} expandOnPress={false} className="max-w-none">
+      <Items nodes={nodes} />
+    </Tree>
+  );
+}
