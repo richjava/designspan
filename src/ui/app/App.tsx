@@ -1,4 +1,4 @@
-import { Code2, Keyboard, Redo2, RefreshCw, Undo2 } from "lucide-react";
+import { Code2, Keyboard, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Redo2, RefreshCw, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { definitionUsages, otherUsages, usagePath } from "../../core/architecture/shared";
 import type { ArchitectureModel } from "../../core/architecture/types";
@@ -19,7 +19,7 @@ import { OutlineTree } from "../components/OutlineTree";
 import { PreviewOverlay } from "../components/PreviewOverlay";
 import { ShortcutSheet } from "../components/ShortcutSheet";
 import { ThemeSwitch } from "../components/ThemeSwitch";
-import { Badge, Button, IconButton, notify, Panel, PanelHandle, PanelHeader, Panels, Toasts } from "../design-system";
+import { Badge, Button, createResizableController, IconButton, notify, Panel, PanelHandle, PanelHeader, Panels, SidebarBody, SidebarRail, Toasts } from "../design-system";
 import { api, type ProjectState } from "./api";
 import { usePreviews } from "./previews";
 import { readView, writeView } from "./view-state";
@@ -58,6 +58,34 @@ export function App() {
   const revision = useRef<string | undefined>(undefined);
   const previewsRef = useRef<ReturnType<typeof usePreviews>>(null);
   const shortcutReturn = useRef<HTMLElement | null>(null);
+  const panels = useMemo(() => createResizableController(), []);
+  const [sidebars, setSidebars] = useState({ outline: false, chat: false });
+  const syncSidebars = useCallback(() => {
+    const collapsed = (id: string) => document.getElementById(id)?.hasAttribute("data-collapsed") || panels.isCollapsed(id);
+    setSidebars({ outline: collapsed("outline"), chat: collapsed("chat-panel") });
+  }, [panels]);
+  const reveal = useCallback((panel: string, id: string) => {
+    if (panels.isCollapsed(panel) || document.getElementById(panel)?.hasAttribute("data-collapsed")) panels.expand(panel);
+    syncSidebars();
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }, [panels, syncSidebars]);
+  useEffect(() => {
+    const sync = () => syncSidebars();
+    const observer = new MutationObserver(sync);
+    const watch = () => {
+      for (const id of ["outline", "chat-panel"]) {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el, { attributes: true, attributeFilter: ["data-collapsed"] });
+      }
+      sync();
+    };
+    watch();
+    const frame = requestAnimationFrame(watch);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [model, syncSidebars]);
 
   const receive = useCallback((state: Partial<ProjectState>) => {
     if (!state.design) return;
@@ -288,9 +316,20 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.altKey && !e.shiftKey && !e.repeat && !prompt) {
         e.preventDefault();
         if (shortcuts) closeShortcuts();
-        const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"]');
-        input?.focus();
-        input?.select();
+        const outlineCollapsed = document.getElementById("outline")?.hasAttribute("data-collapsed") || panels.isCollapsed("outline");
+        if (outlineCollapsed) {
+          panels.expand("outline");
+          syncSidebars();
+          requestAnimationFrame(() => {
+            const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"]');
+            input?.focus();
+            input?.select();
+          });
+        } else {
+          const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"]');
+          input?.focus();
+          input?.select();
+        }
         return;
       }
       if (target.closest("input, textarea, [contenteditable=true]") || prompt) return;
@@ -313,8 +352,16 @@ export function App() {
         return;
       }
       if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !open && !target.closest("button, a, [role=button], [role=treeitem]")) {
+        const collapsed = document.getElementById("chat-panel")?.hasAttribute("data-collapsed") || panels.isCollapsed("chat-panel");
+        if (collapsed) {
+          panels.expand("chat-panel");
+          syncSidebars();
+        }
         const input = document.querySelector<HTMLTextAreaElement>('[aria-label="Design request"]');
-        if (input && !input.disabled) {
+        if (collapsed) {
+          e.preventDefault();
+          requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Design request"]')?.focus());
+        } else if (input && !input.disabled) {
           e.preventDefault();
           input.focus();
         }
@@ -445,7 +492,7 @@ export function App() {
     <div className="flex h-full flex-col">
       <nav aria-label="Skip" className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:top-topbar focus-within:left-2 focus-within:z-50 focus-within:flex focus-within:gap-1 focus-within:rounded-card focus-within:border focus-within:border-border focus-within:bg-surface focus-within:p-1">
         {([
-          ["architecture", "Architecture"],
+          ["architecture", "Navigator"],
           ["canvas", "Canvas"],
           ["chat", "Chat"],
           ...(developer ? [["developer", "Developer details"] as const] : []),
@@ -456,7 +503,9 @@ export function App() {
             href={`#${id}`}
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById(id)?.focus();
+              if (id === "architecture") reveal("outline", id);
+              else if (id === "chat") reveal("chat-panel", id);
+              else document.getElementById(id)?.focus();
             }}
           >
             {label}
@@ -487,11 +536,15 @@ export function App() {
         )}
       </header>
       <div className="min-h-0 flex-1">
-        <Panels id="cockpit-layout" label="Workspace">
-          <Panel id="outline" defaultSize={20} minSize={12}>
-            <nav id="architecture" tabIndex={-1} aria-label="Architecture" className="flex min-h-0 flex-1 flex-col">
-            <PanelHeader actions={<IconButton label="Refresh architecture" onClick={refresh}><RefreshCw aria-hidden="true" /></IconButton>}>
-              Architecture
+        <Panels id="cockpit-layout" label="Workspace" controller={panels} onLayoutChange={syncSidebars} onLayoutCommit={syncSidebars}>
+          <Panel id="outline" defaultSize={20} minSize={12} collapsible collapsedSize="40px">
+            <SidebarRail collapsed={sidebars.outline}>
+              <IconButton label="Expand navigator" onClick={() => { panels.expand("outline"); syncSidebars(); }}><PanelLeftOpen aria-hidden="true" /></IconButton>
+            </SidebarRail>
+            <SidebarBody collapsed={sidebars.outline}>
+            <nav id="architecture" tabIndex={-1} aria-label="Navigator" className="flex min-h-0 flex-1 flex-col">
+            <PanelHeader actions={<><IconButton label="Collapse navigator" onClick={() => { panels.collapse("outline"); syncSidebars(); }}><PanelLeftClose aria-hidden="true" /></IconButton><IconButton label="Refresh navigator" onClick={refresh}><RefreshCw aria-hidden="true" /></IconButton></>}>
+              Navigator
             </PanelHeader>
             <div className="border-b border-border p-2">
               <OutlineSearch model={model} selected={nodeId} onSelect={(id) => select(id)} />
@@ -500,6 +553,7 @@ export function App() {
               <OutlineTree model={model} selected={nodeId} counts={counts} working={workingNodes} unavailable={unavailable} onSelect={(id) => select(id)} />
             </div>
             </nav>
+            </SidebarBody>
           </Panel>
           <PanelHandle label="Resize outline" />
           <Panel id="canvas-panel" defaultSize={56} minSize={30}>
@@ -537,9 +591,13 @@ export function App() {
             </main>
           </Panel>
           <PanelHandle label="Resize chat" />
-          <Panel id="chat-panel" defaultSize={24} minSize={16}>
+          <Panel id="chat-panel" defaultSize={24} minSize={16} collapsible collapsedSize="40px">
+            <SidebarRail collapsed={sidebars.chat}>
+              <IconButton label="Expand chat" onClick={() => { panels.expand("chat-panel"); syncSidebars(); }}><PanelRightOpen aria-hidden="true" /></IconButton>
+            </SidebarRail>
+            <SidebarBody collapsed={sidebars.chat}>
             <aside id="chat" tabIndex={-1} aria-label="Chat" className="flex min-h-0 flex-1 flex-col">
-            <PanelHeader>Chat</PanelHeader>
+            <PanelHeader actions={<IconButton label="Collapse chat" onClick={() => { panels.collapse("chat-panel"); syncSidebars(); }}><PanelRightClose aria-hidden="true" /></IconButton>}>Chat</PanelHeader>
             <ChatPanel
               chat={chat}
               scope={scopeParts}
@@ -621,6 +679,7 @@ export function App() {
               }}
             />
             </aside>
+            </SidebarBody>
           </Panel>
         </Panels>
       </div>

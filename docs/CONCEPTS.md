@@ -70,7 +70,7 @@ By default, a variation of a shared component changes the component definition a
 |---|---|
 | **Canvas** | The cockpit area that displays the visual tree. |
 | **Visual tree** | The layout on the canvas in which architecture nodes appear as preview cards connected by their parent-child relationships. |
-| **Navigation outline** | A compact list of the architecture that mirrors the visual tree and shares its selection. |
+| **Navigation outline** | A compact list of the architecture that mirrors the visual tree and shares its selection. The cockpit labels this panel **Navigator**. |
 | **Preview** | A rendered view of an actual implementation of a node or variation. |
 | **Isolated preview** | A node rendered on its own. |
 | **Parent-context preview** | A node shown within its parent node. |

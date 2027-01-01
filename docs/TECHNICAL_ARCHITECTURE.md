@@ -96,7 +96,7 @@ Builds and refreshes the architecture model.
 
 A node's identity is derived from its position in the tree and the component definition it refers to. If a component is renamed or moved, the service tries to match it to the earlier node and otherwise reports the old node as removed.
 
-Each usage of a component is a separate node. Nodes that refer to the same component definition are usages of a shared component. Selecting one usage lists the others and marks any of those cards that are visible.
+Each usage of a component is a separate node. Nodes that refer to the same component definition are usages of a shared component. Selecting one usage lists the others and marks any of those cards that are visible. A list that would take more than one line in chat starts collapsed.
 
 An uncertain node has no confirmed component definition, so its preview is unavailable until a later discovery or a harness can resolve it.
 
@@ -195,6 +195,8 @@ Running a Next.js dev server for every variation would be slow and use a lot of 
 - Render jobs are queued, with visible cards first.
 - Captures are cached by commit, node, context, viewport and state, so an unchanged preview is never rendered twice. Design-line cards stay on the default state. A variation capture uses the state recorded on that variation.
 - When the design line moves, the previous capture stays visible while the new one renders.
+- After a design-line change, only affected previews recapture: the nodes whose source changed, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. A shared helper or global stylesheet recaptures every preview.
+- If Apply moves the design line onto a commit whose tree matches the previous design, existing captures are retargeted to the new commit and nothing is recaptured.
 
 ### 8.2 Page previews
 
@@ -307,9 +309,10 @@ If an edit leaves files outside the scope, the cockpit gives the agent one corre
 - The cockpit is operable by keyboard and exposes landmarks, accessible names and live chat updates for assistive technology.
 - The top bar and `?` open a dialog that lists the current keyboard shortcuts, using the modifier labels of the current machine.
 - A developer details panel, closed by default, shows source, file changes, branch names and the revision log. Opening a source file launches the editor without changing the working tree.
-- The outline search field jumps to a node by name or path. Cmd/Ctrl+K focuses it.
+- The outline search field jumps to a node by name or path. Cmd/Ctrl+K focuses it, expanding Navigator first if that sidebar is collapsed.
+- Navigator and Chat are resizable sidebars that can collapse to a narrow rail. The saved layout, including a collapsed sidebar, is restored on the next visit.
 - When code changes outside the cockpit, the architecture and previews refresh from the event stream.
-- The canvas uses React Flow for panning, zooming and custom node cards, with a tree layout algorithm computing positions.
+- The canvas uses React Flow for panning, zooming and custom node cards, with a tree layout algorithm computing positions. Zoom ranges from 0.1 to 6. Fit to view stays at most at 1.
 - The UI reads state from the server and receives updates over a server-sent event stream.
 - The server is authoritative. The UI shows that an action is in progress and updates from the server's reply, reporting any failure in a notice.
 

@@ -117,7 +117,7 @@ The architecture model can be refreshed when code changes outside the cockpit.
 The system recognises when one component definition is used in several places.
 
 - Each usage is a separate node linked to the same definition.
-- Selecting a usage shows the other usages.
+- Selecting a usage shows the other usages. If that list takes more than one line, it starts collapsed and can be expanded.
 
 ### REQ_010 --- Report uncertain discovery
 **Should · S2 · PP_009**
@@ -207,6 +207,7 @@ The canvas displays architecture nodes as a tree of preview cards.
 - Connections show parent-child relationships.
 - The layout is generated automatically.
 - The designer can pan and zoom the canvas.
+- Zoom can go in close enough for a card preview to be inspected on the canvas.
 
 ### REQ_020 --- Expand and collapse branches
 **Must · MVP · PP_003**
@@ -240,6 +241,7 @@ A compact outline mirrors the visual tree.
 - The outline shows whether a node has variations.
 - A search field jumps to a node by name or path.
 - Cmd/Ctrl+K focuses the search.
+- The Navigator sidebar can be collapsed and expanded.
 
 ### REQ_024 --- Enlarge a preview
 **Must · MVP · PP_007**
@@ -273,6 +275,7 @@ The designer sends design instructions from a chat panel in the cockpit.
 - The first supported agent is Grok Build. Stage 4 also supports Claude Code and Codex.
 - The agent's progress and responses appear in the chat panel.
 - The designer can stop a running request.
+- The chat sidebar can be collapsed and expanded.
 
 ### REQ_028 --- Scope requests to the selection
 **Must · MVP · PP_002, PP_003**
@@ -393,7 +396,7 @@ The preferred variation is incorporated into the current design.
 - Integration applies the variation's change set onto the latest current design.
 - Changes made since the baseline are preserved.
 - Conflicts stop integration and are reported without altering the current design.
-- After success, the variation is marked Integrated and affected previews refresh.
+- After success, the variation is marked Integrated and affected previews refresh. Unrelated previews stay as they are.
 
 ### REQ_041 --- Reject and discard variations
 **Must · MVP · PP_005, PP_006**
@@ -561,7 +564,7 @@ The cockpit can be operated with a keyboard and works with assistive technology.
 
 - Every control is reachable by keyboard and shows a visible focus ring.
 - Canvas cards, outline items and variation status have accessible names.
-- Skip links reach Architecture, Canvas and Chat.
+- Skip links reach Navigator, Canvas and Chat.
 - Comparison selection works from the keyboard as well as with modifier-click.
 
 ### REQ_069 --- Show keyboard shortcuts
@@ -618,6 +621,7 @@ The developer can apply the design line to the source branch in one action.
 - That commit contains only the design changes. Uncommitted work that existed beforehand stays uncommitted.
 - If the source branch has moved on, the system reconciles the changes automatically where it can.
 - The cockpit shows when there are unapplied design changes.
+- After applying, existing previews stay in place when the applied design matches what was already shown.
 
 ### REQ_066 --- Ask only when needed
 **Must · MVP · PP_006, PP_015**

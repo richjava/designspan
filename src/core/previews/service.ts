@@ -4,6 +4,7 @@ import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import type { DevServer, FrameworkAdapter, PreviewTarget } from "../../frameworks/types";
 import type { ArchitectureModel, ArchitectureNode } from "../architecture/types";
+import type { PreviewRefresh } from "./affect";
 import { contextNode, parsePreviewKey, previewKey, type PreviewContext } from "./context";
 import { ensureGeneratedHarnesses, harnessFor } from "./harness";
 import type { Fidelity, LivePreview, PreviewState } from "./types";
@@ -60,7 +61,7 @@ export class PreviewService {
     this.model = model;
   }
 
-  load(model: ArchitectureModel, revision: string, routeParams = this.options.routeParams) {
+  load(model: ArchitectureModel, revision: string, routeParams = this.options.routeParams, refresh?: PreviewRefresh) {
     this.options.routeParams = routeParams;
     this.model = model;
     if (revision !== this.revision) {
@@ -74,11 +75,13 @@ export class PreviewService {
         const viewport = old.viewport ?? DEFAULT_VIEWPORT;
         const node = model.nodes[old.nodeId];
         if (!node) continue;
+        const key = previewKey(old.nodeId, context, viewport);
+        if (this.unaffected(old, context, refresh) && this.keep(old, revision)) continue;
         const cached = this.cached(old.nodeId, context, revision, viewport);
-        if (cached) this.states.set(previewKey(old.nodeId, context, viewport), cached);
+        if (cached) this.states.set(key, cached);
         else if (old.image) {
-          this.states.set(previewKey(old.nodeId, context, viewport), { nodeId: old.nodeId, context, viewport, status: "pending", image: old.image, fidelity: old.fidelity, revision });
-          this.queue.push(previewKey(old.nodeId, context, viewport));
+          this.states.set(key, { nodeId: old.nodeId, context, viewport, status: "pending", image: old.image, fidelity: old.fidelity, revision });
+          this.queue.push(key);
         }
       }
     }
@@ -200,6 +203,37 @@ export class PreviewService {
     if (!subject) return null;
     const hit = this.cachedSubject(subject, revision, viewport);
     return hit ? { ...hit, nodeId: id, context, viewport } : null;
+  }
+
+  private unaffected(old: PreviewState, context: PreviewContext, refresh?: PreviewRefresh) {
+    if (!refresh || refresh === "all") return false;
+    const subject = this.resolve(old.nodeId, context);
+    return !!subject && !refresh.has(subject.id);
+  }
+
+  private keep(old: PreviewState, revision: string) {
+    const context = old.context ?? "isolated";
+    const viewport = old.viewport ?? DEFAULT_VIEWPORT;
+    const key = previewKey(old.nodeId, context, viewport);
+    if (old.image && !fs.existsSync(path.join(this.options.cacheDir, old.image))) return false;
+    if (old.status === "failed") {
+      this.states.set(key, { ...old, context, viewport, revision });
+      return true;
+    }
+    if (old.status !== "ready" || !old.image) return false;
+    const subject = this.resolve(old.nodeId, context);
+    if (subject) this.retarget(subject, old, revision, viewport);
+    const cached = this.cached(old.nodeId, context, revision, viewport);
+    this.states.set(key, cached ?? { nodeId: old.nodeId, context, viewport, status: "ready", image: old.image, fidelity: old.fidelity, revision });
+    return true;
+  }
+
+  private retarget(subject: ArchitectureNode, old: PreviewState, revision: string, viewport: ViewportSize) {
+    const to = this.metaFile(subject, revision, viewport);
+    if (fs.existsSync(to) || !old.image) return;
+    const from = old.revision ? this.cachedSubject(subject, old.revision, viewport) : null;
+    const captured = from ?? { nodeId: subject.id, context: "isolated" as const, viewport, status: "ready" as const, fidelity: old.fidelity, image: old.image, revision };
+    if (captured.status === "ready" && captured.image) fs.writeFileSync(to, JSON.stringify({ ...captured, nodeId: subject.id, context: "isolated", viewport, revision }));
   }
 
   private set(state: PreviewState) {

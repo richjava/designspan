@@ -109,23 +109,24 @@ All motion respects the reduced-motion setting.
 
 Wrapped UI SDK components used across the cockpit:
 
-Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl, Tabs, Menu, Popover, Tooltip, Dialog, Toast, Tree, ResizablePanels, ScrollArea, Toolbar, Combobox, Separator, Badge, Kbd and Collapsible. A labelled Menu or Popover trigger shows a chevron, and the chevron turns when the popup is open. An icon-only Menu trigger has no chevron.
+Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl, Tabs, Menu, Popover, Tooltip, Dialog, Toast, Tree, ResizablePanels, ScrollArea, Toolbar, Combobox, Separator, Badge, Kbd and Collapsible. A labelled Menu or Popover trigger shows a chevron, and the chevron turns when the popup is open. An icon-only Menu trigger has no chevron. `OverflowLine` keeps content on one line and, when it would wrap, adds a chevron to expand it.
 
 ### 5.2 Cockpit components
 
 | Component | Purpose |
 |---|---|
-| `AppShell` | Top bar and the three resizable areas. The top bar shows the Designspan logo beside the project name, and hides the logo when the layout is too narrow. The browser tab icon is the logogram from the left of the logo |
+| `AppShell` | Top bar and the three resizable areas. Navigator and Chat can collapse to a narrow rail and expand again. The top bar shows the Designspan logo beside the project name, and hides the logo when the layout is too narrow. The browser tab icon is the logogram from the left of the logo |
 | `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status. The expand control sits above the connector lines |
 | `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived. **Choose** is a regular hugging button |
 | `TreeEdge` | Connections between cards |
-| `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit |
+| `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit. Canvas zoom can enlarge the card so the capture can be inspected more closely |
 | `BuildingEffect` | Shimmer, border glow and sketch outline for a card that is being built |
 | `OutlineSearch` | Search that jumps to a node by name or path |
 | `OutlineTree` | The navigation outline. Row names include working, uncertain, unavailable and variation status. Status badges sit inside the row, aligned to the right |
 | `ScopePath` | The current scope above the chat input |
-| `ChatPanel`, `ChatMessage`, `Composer` | The conversation, including other usages of a shared component, Confirm or Hide for an uncertain node, queued requests, collapsed past explorations and revision history for the selected node, a notice when an external agent is working, the files a selected variation changes in the design system, **Show 3 options** with a tooltip that says whether it uses the typed request, asks for alternatives of the current scope, or asks the designer to select a page or component first, **Constraints** with a chevron and a tooltip for layout, density, what may change and the number of options, and **State** named by the current choice, showing **Default state** or a secondary state, with a chevron and a tooltip for that choice. With nothing selected and an empty input, those two controls stay unavailable and ask the designer to select a page or component first |
+| `ChatPanel`, `ChatMessage`, `Composer` | The conversation, including other usages of a shared component, Confirm or Hide for an uncertain node, queued requests, collapsed past explorations and revision history for the selected node, a notice when an external agent is working, the files a selected variation changes in the design system, **Show 3 options** with a tooltip that says whether it uses the typed request, asks for alternatives of the current scope, or asks the designer to select a page or component first, **Constraints** with a chevron and a tooltip for layout, density, what may change and the number of options, and **State** named by the current choice, showing **Default state** or a secondary state, with a chevron and a tooltip for that choice. With nothing selected and an empty input, those two controls stay unavailable and ask the designer to select a page or component first. A long list of other usages starts collapsed on one line |
 | `Collapsible` | A one-line disclosure with a count, used for past explorations and history. Open panels scroll inside a shared area at most 16rem tall |
+| `OverflowLine` | Keeps a block of content on one line. When the content would wrap, it starts collapsed and a chevron expands it. The open list scrolls at most 16rem tall |
 | `DecisionHistory` | Past explorations on the selected node, including other usages of a shared component, with outcome, report and capture. Starts collapsed |
 | `RevisionHistory` | Revisions of the selected node or variation, with preview and restore, archived variations that can be previewed, restored or discarded, and discarded variations that can still be restored. Starts collapsed, including archived and discarded variations |
 | `PreviewOverlay` | The enlarged preview, with isolated, parent and page context, a Capture / Live switch, and Desktop, Tablet and Mobile viewports. The viewport size is shown |
@@ -160,7 +161,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 - Text contrast is at least 4.5:1, and control edges and focus indicators at least 3:1.
 - Every interactive element is reachable by keyboard and shows a visible focus ring.
 - Status is never conveyed by colour alone.
-- Landmarks and skip links name Architecture, Canvas and Chat, and Developer details while that panel is open.
+- Landmarks and skip links name Navigator, Canvas and Chat, and Developer details while that panel is open.
 - Keyboard shortcuts are listed in a named dialog opened from the top bar or `?`.
 - Node search is a named combobox in the outline, focused by Cmd/Ctrl+K.
 - Canvas cards and outline rows include path and status in their accessible names.

@@ -46,7 +46,7 @@ test("the cockpit shell exposes named controls and selects nodes", async () => {
   const components = agent.snapshot().filter((e) => !e.offPage && e.component !== "more" && e.component !== "closed");
   for (const entry of components) expect(entry.label, `${entry.component} has no name`).toBeTruthy();
   const labels = components.map((e) => e.label);
-  for (const label of ["Theme", "Keyboard shortcuts", "Developer details", "Search nodes", "Architecture", "Refresh architecture", "Fit to view", "Retry preview of Home", "Show 3 options", "Constraints", "Default state"]) expect(labels).toContain(label);
+  for (const label of ["Theme", "Keyboard shortcuts", "Developer details", "Search nodes", "Navigator", "Collapse navigator", "Refresh navigator", "Collapse chat", "Fit to view", "Retry preview of Home", "Show 3 options", "Constraints", "Default state"]) expect(labels).toContain(label);
   expect(screen.getByRole("button", { name: "Show 3 options" }).querySelector("svg")).toBeNull();
   expect(screen.getByRole("button", { name: "Constraints" }).querySelector("svg[aria-hidden='true']")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Default state" }).querySelector("svg[aria-hidden='true']")).toBeTruthy();
@@ -64,7 +64,7 @@ test("the cockpit shell exposes named controls and selects nodes", async () => {
   expect(closed.ok, closed.error?.message).toBe(true);
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull());
 
-  const result = await agent.act({ steps: [{ ref: "Architecture", action: "setValue", args: ["Home, Unavailable"] }] });
+  const result = await agent.act({ steps: [{ ref: "Navigator", action: "setValue", args: ["Home, Unavailable"] }] });
   expect(result.ok, result.error?.message).toBe(true);
   expect(await screen.findByText(/Scope:/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Home" })).toBeTruthy();
@@ -240,7 +240,7 @@ test("show 3 options asks for alternatives of the current scope", async () => {
   expect(hint()).toContain("The request should name the page or component");
   fireEvent.click(screen.getByRole("button", { name: "Show 3 options" }));
   await waitFor(() => expect(calls).toEqual([{ message: "Make the cards denser", scope: null, kind: "explore", count: 3 }]));
-  const selected = await agent.act({ steps: [{ ref: "Architecture", action: "setValue", args: ["Home"] }] });
+  const selected = await agent.act({ steps: [{ ref: "Navigator", action: "setValue", args: ["Home"] }] });
   expect(selected.ok, selected.error?.message).toBe(true);
   expect(screen.getByRole("button", { name: "Show 3 options" }).getAttribute("aria-disabled")).not.toBe("true");
   expect(hint()).toContain("Ask for three alternatives of this scope");
@@ -496,6 +496,60 @@ test("selecting a shared component shows its other usages", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Settings › Header" }));
   expect(document.querySelector('.react-flow__node.selected')?.getAttribute("data-id")).toBe("page:/settings/Header");
   cleanup();
+});
+
+test("a long list of other usages can be expanded", async () => {
+  cleanup();
+  const layoutDef = { id: "components/page-layout.tsx#PageLayout", exportName: "PageLayout", source: { file: "components/page-layout.tsx", line: 1 }, needsProps: false };
+  const pages = Array.from({ length: 8 }, (_, i) => `/page-${i + 1}`);
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: pages.map((route) => `page:${route}`) },
+      ...Object.fromEntries(pages.flatMap((route) => [
+        [`page:${route}`, { id: `page:${route}`, type: "page", name: route, parentId: "app", children: [`page:${route}/PageLayout`] }],
+        [`page:${route}/PageLayout`, { id: `page:${route}/PageLayout`, type: "component", name: "PageLayout", parentId: `page:${route}`, children: [], definition: layoutDef }],
+      ])),
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "shared-layout",
+    architecture,
+    previews: [
+      ...pages.map((route, i) => ({ nodeId: `page:${route}`, status: "ready", image: `${"a".repeat(15)}${i}.png`, revision: "r" })),
+      ...pages.map((route, i) => ({ nodeId: `page:${route}/PageLayout`, status: "ready", image: `${"b".repeat(15)}${i}.png`, revision: "r" })),
+    ],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const descriptors = {
+    scrollHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight"),
+    clientHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight"),
+  };
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get() { return this.classList?.contains("min-w-0") ? 64 : 16; } });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get() { return this.classList?.contains("line-clamp-1") ? 16 : 64; } });
+  try {
+    const { App } = await import("../src/ui/app/App");
+    render(<App />);
+    await screen.findByRole("heading", { name: "shared-layout" });
+    fireEvent.click(document.querySelector('.react-flow__node[data-id="page:/page-1/PageLayout"]')!);
+    expect(await screen.findByText(/Used in 7 other places/)).toBeTruthy();
+    const expand = await screen.findByRole("button", { name: "Show all 7 other places" });
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText(/Used in 7 other places/).closest(".line-clamp-1")).toBeTruthy();
+    fireEvent.click(expand);
+    expect(screen.getByRole("button", { name: "Hide other places" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/Used in 7 other places/).closest(".line-clamp-1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "/page-8 › PageLayout" }));
+    expect(document.querySelector(".react-flow__node.selected")?.getAttribute("data-id")).toBe("page:/page-8/PageLayout");
+  } finally {
+    if (descriptors.scrollHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", descriptors.scrollHeight);
+    else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+    if (descriptors.clientHeight) Object.defineProperty(HTMLElement.prototype, "clientHeight", descriptors.clientHeight);
+    else delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+    cleanup();
+  }
 });
 
 test("a variation that changes the design system is labelled before choosing", async () => {
@@ -780,7 +834,7 @@ test("the cockpit can be operated with the keyboard and named for assistive tech
   render(<App />);
   await screen.findByRole("heading", { name: "demo" });
   expect(screen.getByRole("navigation", { name: "Skip" })).toBeTruthy();
-  expect(screen.getByRole("navigation", { name: "Architecture" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Navigator" })).toBeTruthy();
   expect(screen.getByRole("main", { name: "Canvas" })).toBeTruthy();
   expect(screen.getByRole("complementary", { name: "Chat" })).toBeTruthy();
   expect(screen.getByRole("treeitem", { name: "Home, Unavailable, 1 variation" })).toBeTruthy();
@@ -1100,7 +1154,7 @@ test("constraints are included in the design request", async () => {
   const agent = createAgent();
   render(<App />);
   await screen.findByRole("textbox", { name: "Design request" });
-  const selected = await agent.act({ steps: [{ ref: "Architecture", action: "setValue", args: ["Home"] }] });
+  const selected = await agent.act({ steps: [{ ref: "Navigator", action: "setValue", args: ["Home"] }] });
   expect(selected.ok, selected.error?.message).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Constraints" }));
   expect(await screen.findByRole("dialog", { name: "Constraints" })).toBeTruthy();
@@ -1153,7 +1207,7 @@ test("chat sends the chosen secondary state with an exploration", async () => {
   const agent = createAgent();
   render(<App />);
   await screen.findByRole("textbox", { name: "Design request" });
-  const selected = await agent.act({ steps: [{ ref: "Architecture", action: "setValue", args: ["Home"] }] });
+  const selected = await agent.act({ steps: [{ ref: "Navigator", action: "setValue", args: ["Home"] }] });
   expect(selected.ok, selected.error?.message).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Default state" }));
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Hover" }));
@@ -1179,5 +1233,81 @@ test("chat sends the chosen secondary state with an exploration", async () => {
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Default state" }));
   expect(screen.getByRole("button", { name: "Default state" }).textContent).toContain("Default state");
   expect(screen.queryByText("Hover", { selector: "p" })).toBeNull();
+  cleanup();
+});
+
+test("navigator and chat sidebars can collapse and expand", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("button", { name: "Collapse navigator" }));
+  expect(await screen.findByRole("button", { name: "Expand navigator" })).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: "Navigator" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Expand navigator" }));
+  expect(await screen.findByRole("navigation", { name: "Navigator" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Collapse chat" }));
+  expect(await screen.findByRole("button", { name: "Expand chat" })).toBeTruthy();
+  expect(screen.queryByRole("complementary", { name: "Chat" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Expand chat" }));
+  expect(await screen.findByRole("complementary", { name: "Chat" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Collapse navigator" }));
+  fireEvent.click(screen.getByRole("button", { name: "Collapse chat" }));
+  cleanup();
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  expect(await screen.findByRole("button", { name: "Expand navigator" })).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: "Navigator" })).toBeNull();
+  expect(await screen.findByRole("button", { name: "Expand chat" })).toBeTruthy();
+  expect(screen.queryByRole("complementary", { name: "Chat" })).toBeNull();
+  cleanup();
+});
+
+test("canvas zoom can go in past the previous 2× limit", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  const zoom = () => {
+    const transform = document.querySelector(".react-flow__viewport")?.getAttribute("style") ?? "";
+    const match = /scale\(([\d.]+)\)/.exec(transform);
+    return match ? Number(match[1]) : 0;
+  };
+  for (let i = 0; i < 20; i++) fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  await waitFor(() => expect(zoom()).toBeGreaterThan(2));
+  const peak = zoom();
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(zoom()).toBe(peak);
+  expect(peak).toBeLessThanOrEqual(6);
   cleanup();
 });

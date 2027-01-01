@@ -14,6 +14,7 @@ import { VariationCard, variationLabel, type VariationActions, type VariationNod
 
 const nodeTypes = { card: NodeCard, variation: VariationCard };
 const fitOptions = { padding: "8%", maxZoom: 1 } as const;
+export const MAX_ZOOM = 6;
 const handles = (height: number): NodeHandle[] => [
   { type: "target", position: Position.Left, x: 0, y: height / 2 },
   { type: "source", position: Position.Right, x: CARD_WIDTH, y: height / 2 },
@@ -178,7 +179,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
         fitViewOptions={fitOptions}
         defaultViewport={initial}
         minZoom={0.1}
-        maxZoom={2}
+        maxZoom={MAX_ZOOM}
         panOnScroll
         zoomOnDoubleClick={false}
         onMoveEnd={(_, viewport) => writeView(project, { viewport })}

@@ -41,9 +41,9 @@ The primary user is a developer who designs. They are comfortable with code, but
 | Area | Role |
 |---|---|
 | **Top bar** | Designspan logo, project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
-| **Outline** | Compact navigation of the architecture. Collapsible. |
+| **Outline** | Navigator: compact navigation of the architecture. The header control collapses it to a narrow rail; the rail control expands it again. |
 | **Canvas** | The visual tree. The main working area. |
-| **Chat** | Conversation with the agent, scoped to the selection. Collapsible. |
+| **Chat** | Conversation with the agent, scoped to the selection. The header control collapses it to a narrow rail; the rail control expands it again. |
 
 The layout is designed for desktop screens.
 
@@ -89,7 +89,7 @@ Route and harnessed previews carry no badge. Hovering over an indicator explains
 ### 5.3 Moving around
 
 - Scroll or drag the background to pan.
-- Pinch or use zoom controls to zoom. A fit control shows the whole tree.
+- Pinch or use zoom controls to zoom. Zoom can go in far enough for a card to fill the canvas, so a capture can be inspected more closely. A fit control shows the whole tree.
 - Selecting a card highlights it and the path back to the application.
 - Shift-click, Cmd-click or Ctrl-click adds or removes a card from the comparison selection.
 - Arrow keys move the selection between parent, child and sibling nodes.
@@ -142,7 +142,8 @@ The designer selects two or more cards and chooses **Compare**. The previews app
 - Selection is shared with the canvas in both directions.
 - Shows a variation count and a working indicator inside each row, aligned to the right. A collapsed node includes the variations inside it.
 - Marks a node whose relationship is uncertain.
-- A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field. Duplicate names are distinguished by path.
+- A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field, and expands Navigator first if it is collapsed. Duplicate names are distinguished by path.
+- Navigator can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle.
 
 ## 7. Chat
 
@@ -155,6 +156,7 @@ The designer selects two or more cards and chooses **Compare**. The previews app
 - With nothing selected, the scope is the whole application.
 - Each message records the scope it was applied to.
 - When the selected node is uncertain, the chat explains why and offers **Confirm** and **Hide**. Confirm keeps the node. Hide removes it. Both are design-line revisions and can be undone. The designer can also ask the agent to confirm, hide or reparent the node.
+- Chat can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle. Enter focuses the request field, and expands Chat first if it is collapsed.
 
 #### Inferring the intended scope
 
@@ -264,7 +266,7 @@ Hovering over or selecting a variation card reveals **Choose**, **Duplicate**, *
 *REQ_039, REQ_040*
 
 1. The designer clicks **Choose**.
-2. The node's card updates to the chosen design.
+2. The node's card updates to the chosen design. Other usages of a shared component, parent cards, and pages that include a changed layout refresh as well. Unrelated cards keep their current previews.
 3. The other variations of that node are cleared automatically.
 4. A notice confirms the change and offers **Undo**, which restores the previous design and the cleared variations.
 
@@ -278,7 +280,7 @@ Discarding removes the card at once and shows a notice with **Undo**. Discarded 
 
 *REQ_009 (S2)*
 
-When a node is a shared component, selecting it shows the other usages. The chat scope names how many other places use it and lists those usages. Clicking a usage selects it. Visible cards of the other usages are marked on the canvas. The designer can ask to change only this usage.
+When a node is a shared component, selecting it shows the other usages. The chat scope names how many other places use it and lists those usages. If that list takes more than one line, it starts collapsed as a one-line summary with a control to expand it and see every usage. Clicking a usage selects it. Visible cards of the other usages are marked on the canvas. The designer can ask to change only this usage.
 
 ### 8.6 Design-system changes
 
@@ -307,7 +309,7 @@ A variation that changes shared tokens or design-system components carries a lab
 - If a conflict cannot be resolved, the cockpit explains which files are involved and offers to let the agent resolve it or to open the details.
 - If the design builds on uncommitted work, the cockpit lists those files and offers to include them in the same commit.
 - If a different branch is checked out, the cockpit asks which branch should receive the design.
-- After applying, undo starts again from the applied design.
+- After applying, undo starts again from the applied design. Existing previews stay in place when the applied design matches what was already on the canvas.
 
 ## 11. Problems and interruptions
 
@@ -360,7 +362,7 @@ A developer panel, closed by default, shows the source file, the changes in the 
 
 The top-bar **Keyboard shortcuts** control and `?` open a sheet of the shortcuts that currently work. Modifier keys use the labels for the current machine. `?` typed in chat stays in the message. Cmd/Ctrl+K focuses node search, including from chat.
 
-Skip links jump to Architecture, Canvas and Chat, and to Developer details while that panel is open. Cards, outline rows and variation labels include path and status so they can be told apart with assistive technology.
+Skip links jump to Navigator, Canvas and Chat, and to Developer details while that panel is open. A skip link to Navigator or Chat expands that sidebar first if it is collapsed. Cards, outline rows and variation labels include path and status so they can be told apart with assistive technology.
 
 ## 15. Example session
 

@@ -6,6 +6,7 @@ export * from "./primitives/combobox";
 export * from "./primitives/display";
 export * from "./primitives/menu";
 export * from "./primitives/collapsible";
+export * from "./primitives/overflow-line";
 export * from "./primitives/layout";
 export { colorScheme } from "./theme";
 export * from "./primitives/dialog";

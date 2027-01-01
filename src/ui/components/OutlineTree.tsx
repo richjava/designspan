@@ -45,5 +45,5 @@ export function OutlineTree({ model, selected, counts, working, unavailable, onS
     setExpanded((prev) => (parents.every((p) => prev.includes(p)) ? prev : [...new Set([...prev, ...parents])]));
   }, [model, selected]);
 
-  return <TreeView label="Architecture" nodes={nodes} value={selected} onChange={onSelect} expanded={expanded} onExpandedChange={setExpanded} />;
+  return <TreeView label="Navigator" nodes={nodes} value={selected} onChange={onSelect} expanded={expanded} onExpandedChange={setExpanded} />;
 }

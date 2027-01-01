@@ -1,23 +1,33 @@
-import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import { createResizableController, Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from "@ui-sdk/react/tree";
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-export function Panels({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+export { createResizableController } from "@ui-sdk/react/resizable";
+
+export function Panels({ id, label, controller, onLayoutChange, onLayoutCommit, children }: { id: string; label: string; controller?: ReturnType<typeof createResizableController>; onLayoutChange?: () => void; onLayoutCommit?: () => void; children: ReactNode }) {
   return (
-    <Resizable autoSaveId={id} aria-label={label} className="h-full min-h-0 rounded-none border-0">
+    <Resizable autoSaveId={id} aria-label={label} controller={controller} onLayoutChange={onLayoutChange} onLayoutCommit={onLayoutCommit} className="h-full min-h-0 rounded-none border-0">
       {children}
     </Resizable>
   );
 }
 
 export function Panel({ className, ...props }: Omit<ComponentProps<typeof ResizablePanel>, "className"> & { className?: string }) {
-  return <ResizablePanel className={clsx("flex flex-col p-0", className)} {...props} />;
+  return <ResizablePanel className={clsx("group flex flex-col p-0", className)} {...props} />;
 }
 
 export function PanelHandle({ label }: { label: string }) {
   return <ResizableHandle aria-label={label} />;
+}
+
+export function SidebarBody({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
+  return collapsed ? null : <div className="flex min-h-0 flex-1 flex-col">{children}</div>;
+}
+
+export function SidebarRail({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
+  return collapsed ? <div className="flex h-full flex-col items-center py-1">{children}</div> : null;
 }
 
 export interface TreeNode {

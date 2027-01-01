@@ -20,7 +20,7 @@ const rows: { action: string; keys: string[] }[] = [
 export function ShortcutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onClose={onClose} title="Keyboard shortcuts">
-      <p className="text-body text-text-muted">These shortcuts work when focus is outside a text field. Skip links jump to Architecture, Canvas and Chat.</p>
+      <p className="text-body text-text-muted">These shortcuts work when focus is outside a text field. Skip links jump to Navigator, Canvas and Chat.</p>
       <ul className="flex flex-col gap-2">
         {rows.map((row) => (
           <li key={row.action} className="flex items-center justify-between gap-3">

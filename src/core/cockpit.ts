@@ -13,6 +13,7 @@ import { isPreviewContext, type PreviewContext } from "./previews/context";
 import { DEFAULT_VIEWPORT, isDefaultViewport, parseViewport, sameViewport, type ViewportSize } from "./previews/viewport";
 import { watchHost } from "./watch";
 import { ensureGeneratedHarnesses } from "./previews/harness";
+import { previewRefresh } from "./previews/affect";
 import { PreviewService } from "./previews/service";
 import type { LivePreview, PreviewState } from "./previews/types";
 import { VariationPreviews } from "./previews/variations";
@@ -38,6 +39,7 @@ export class Cockpit {
   private worktree: string;
   private workspace: string;
   private shown = "";
+  private architectureDirty = true;
   private renderer: PreviewService;
   private stopWatch?: () => void;
   private hostStamp = "";
@@ -115,14 +117,16 @@ export class Cockpit {
   private focus?: string;
 
   private load() {
+    const previousRevision = this.shown;
+    const previousModel = this.model;
     const revision = this.variations.line.current;
-    if (this.shown && this.shown !== revision) prepareRenderWorkspace(this.repo, this.worktree, revision);
+    if (previousRevision && previousRevision !== revision) prepareRenderWorkspace(this.repo, this.worktree, revision);
     this.shown = revision;
-    this.readArchitecture(this.workspace, revision);
+    this.readArchitecture(this.workspace, revision, previousRevision, previousModel);
   }
 
-  private readArchitecture(dir: string, revision: string) {
-    const previous = this.model;
+  private readArchitecture(dir: string, revision: string, previousRevision = "", previousModel?: ArchitectureModel) {
+    const previous = previousModel ?? this.model;
     const metadata = readMetadata(dir);
     this.model = discoverArchitecture(fs.realpathSync(dir), this.adapter, metadata);
     this.model.nodes[this.model.rootId]!.name = this.name;
@@ -132,7 +136,13 @@ export class Cockpit {
         .map((node) => usagePath(previous, node.id) || node.name);
       if (removed.length) this.model.warnings.push(`Removed: ${removed.join(", ")}`);
     }
-    this.previews.load(this.model, revision, metadata.routeParams ?? {});
+    this.architectureDirty = !previous || JSON.stringify({ rootId: previous.rootId, nodes: previous.nodes, warnings: previous.warnings }) !== JSON.stringify({ rootId: this.model.rootId, nodes: this.model.nodes, warnings: this.model.warnings });
+    const refresh = previous && previousRevision && previousRevision !== revision
+      ? this.repo.tree(previousRevision) === this.repo.tree(revision)
+        ? new Set<string>()
+        : previewRefresh(this.repo.changedFiles(previousRevision, revision), this.repo.appRel, previous, this.model)
+      : undefined;
+    this.previews.load(this.model, revision, metadata.routeParams ?? {}, refresh);
     this.renderer.setModel(this.model);
     this.renderer.setRouteParams(metadata.routeParams ?? {});
     this.variationPreviews.setModel();
@@ -153,7 +163,7 @@ export class Cockpit {
     const moved = this.shown !== this.variations.line.current;
     if (moved) this.load();
     else this.syncVariations();
-    this.emit("design", this.snapshot(moved));
+    this.emit("design", this.snapshot(moved && this.architectureDirty));
     if (this.pendingHost) this.ingestExternal();
   }
 

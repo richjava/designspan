@@ -631,3 +631,48 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** The full logo is too wide to read in a browser tab. The logogram is the distinctive part of the mark.
 - **Alternatives:** Use the full logo; redraw the mark; put the logogram on a filled tile.
 - **Consequences:** The tab icon stays recognisable at favicon sizes. Dark browser chrome keeps the bars visible.
+
+## DEC_070 --- A long list of other usages starts collapsed
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The chat still names how many other places use a shared component and lists those usages. If the list takes more than one line, it starts collapsed as a one-line summary. A chevron expands it so every usage can be selected. The open list scrolls if it is taller than 16rem.
+- **Reason:** A widely used layout can appear in dozens of places, and the full list pushed the conversation out of the chat panel.
+- **Alternatives:** Always show only a count; always show the full wrapping list; cap the list at a fixed number of usages.
+- **Consequences:** The designer can still see that a change affects other places, and can open the full list when they need a particular usage.
+
+## DEC_071 --- Design-line moves refresh only affected previews
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** When the design line moves, the cockpit recaptures only the previews a change can affect: nodes whose source changed, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. Apply retargets existing captures when the applied tree matches the previous design, so the canvas does not recapture. A global stylesheet or unmatched shared helper still recaptures every preview.
+- **Reason:** Captures are keyed by commit, so Choose and Apply previously marked every card pending and recaptured the whole canvas, even when most of the design had not changed.
+- **Alternatives:** Recapture every preview after any revision; keep captures without retargeting them to the new commit.
+- **Consequences:** Choosing a variation updates the cards that show that change. Applying a design that is already on screen leaves the canvas as it is.
+
+## DEC_072 --- The outline panel is labelled Navigator
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The left sidebar header, landmark, skip link and tree name are **Navigator**. Architecture remains the name of the model and discovery.
+- **Reason:** Navigator describes what the panel is for. Architecture is the product concept for the structure being shown.
+- **Alternatives:** Keep the header as Architecture; use Outline as the visible label.
+- **Consequences:** Keyboard and assistive-technology names match the visible header.
+
+## DEC_073 --- Navigator and Chat collapse to a rail
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The Navigator and Chat sidebars can collapse to a narrow rail and expand again. Each header has a collapse control, and the collapsed rail keeps an expand control. Dragging, double-clicking or pressing Enter on the resize handle also collapses or restores the sidebar. Cmd/Ctrl+K expands Navigator before focusing search, and Enter expands Chat before focusing the request field. Skip links expand a collapsed sidebar before moving focus there. The collapsed layout is saved with the other panel sizes.
+- **Reason:** The canvas needs room on smaller screens, and a collapsed sidebar still has to be easy to bring back.
+- **Alternatives:** Hide a sidebar completely; collapse only by dragging the handle; leave the sidebars resize-only.
+- **Consequences:** The designer can give the canvas the full width and restore either sidebar from the rail.
+
+## DEC_074 --- Canvas zoom can go in to 6×
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Canvas zoom can go from 0.1× to 6×. Fit to view still stops at 1× so the tree is shown at card size or smaller.
+- **Reason:** Cards are 240px wide and show a 1280px capture, so the previous 2× limit still left the preview too small to inspect on the canvas.
+- **Alternatives:** Keep the 2× limit and rely only on the enlarged preview; raise the limit without a cap.
+- **Consequences:** Pinch and the zoom controls can bring a card close enough to read the capture. Double-click still opens the enlarged preview.

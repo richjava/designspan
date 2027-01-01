@@ -1,9 +1,9 @@
 import { Preferences } from "@ui-sdk/react/preferences";
 import { createColorScheme } from "@ui-sdk/core";
-import { Box, File, RefreshCw, Trash2 } from "lucide-react";
+import { Box, File, PanelLeftClose, RefreshCw, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BuildingEffect } from "../../components/BuildingEffect";
-import { Badge, Button, Checkbox, CheckboxGroup, Collapsible, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, Dialog, IconButton, Input, Kbd, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, PanelHeader, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Switch, Textarea, TreeView } from "..";
+import { Badge, Button, Checkbox, CheckboxGroup, Collapsible, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, Dialog, IconButton, Input, Kbd, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, OverflowLine, PanelHeader, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Switch, Textarea, TreeView } from "..";
 
 const light = createColorScheme({ defaultValue: "light" });
 const dark = createColorScheme({ defaultValue: "dark" });
@@ -100,6 +100,11 @@ function Samples({ theme }: { theme: string }) {
               <p className="text-caption text-text-muted">Cleaner cards</p>
             </Collapsible>
           </div>
+          <div className="w-64">
+            <OverflowLine moreLabel="Show all other places" lessLabel="Hide other places">
+              <p className="text-caption text-text-muted">Used in 4 other places: Home › Header, Settings › Header, Account › Header, Billing › Header</p>
+            </OverflowLine>
+          </div>
           <Menu>
             <MenuTrigger>Theme</MenuTrigger>
             <MenuContent>
@@ -130,7 +135,7 @@ function Samples({ theme }: { theme: string }) {
       </Section>
       <Section title="Outline">
         <div className="w-64 overflow-hidden rounded-card border border-border">
-          <PanelHeader>Architecture</PanelHeader>
+          <PanelHeader actions={<IconButton label={`${theme} collapse navigator`}><PanelLeftClose aria-hidden="true" /></IconButton>}>Navigator</PanelHeader>
           <div className="border-b border-border p-2">
             <Combobox>
               <ComboboxLabel className="sr-only">{`${theme} search nodes`}</ComboboxLabel>

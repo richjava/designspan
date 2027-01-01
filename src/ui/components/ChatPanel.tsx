@@ -16,7 +16,7 @@ import {
 } from "../../core/requests/constraints";
 import type { DecisionRecord, RevisionHistory as History } from "../../core/variations/types";
 import { NODE_STATES, NODE_STATE_LABELS, optionalNodeState, type NodeState } from "../../core/variations/states";
-import { Button, Checkbox, CheckboxGroup, IconButton, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Textarea } from "../design-system";
+import { Button, Checkbox, CheckboxGroup, IconButton, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, OverflowLine, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Textarea } from "../design-system";
 import { Check, Square } from "lucide-react";
 import { DecisionHistory } from "./DecisionHistory";
 import { RevisionHistory } from "./RevisionHistory";
@@ -108,15 +108,21 @@ export function ChatPanel({ chat, scope, brief, outOfScope, designSystem, source
         {designSystem && designSystem.length > 0 && <p className="text-caption text-warning">Changes the design system: {designSystem.join(", ")}</p>}
         {outOfScope && outOfScope.length > 0 && <p className="text-caption text-warning">Also changed: {outOfScope.join(", ")}</p>}
         {usages && usages.length > 0 && (
-          <p className="text-caption text-text-muted">
-            Used in {usages.length} other {usages.length === 1 ? "place" : "places"}:{" "}
-            {usages.map((usage, i) => (
-              <span key={usage.id}>
-                {i > 0 && ", "}
-                <Button variant="ghost" size="badge" className="h-auto px-0.5 font-normal" onClick={() => onScope(usage.id)}>{usage.label}</Button>
-              </span>
-            ))}
-          </p>
+          <OverflowLine
+            key={usages.map((usage) => usage.id).join()}
+            moreLabel={`Show all ${usages.length} other ${usages.length === 1 ? "place" : "places"}`}
+            lessLabel="Hide other places"
+          >
+            <p className="text-caption text-text-muted">
+              Used in {usages.length} other {usages.length === 1 ? "place" : "places"}:{" "}
+              {usages.map((usage, i) => (
+                <span key={usage.id}>
+                  {i > 0 && ", "}
+                  <Button variant="ghost" size="badge" className="h-auto px-0.5 font-normal" onClick={() => onScope(usage.id)}>{usage.label}</Button>
+                </span>
+              ))}
+            </p>
+          </OverflowLine>
         )}
         {uncertain && (
           <div className="flex flex-col gap-1">
