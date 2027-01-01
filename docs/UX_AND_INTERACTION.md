@@ -40,7 +40,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 | Area | Role |
 |---|---|
-| **Top bar** | Designspan logo, project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. The logo is omitted when the bar is too narrow. |
+| **Top bar** | Designspan logo, project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
 | **Outline** | Compact navigation of the architecture. Collapsible. |
 | **Canvas** | The visual tree. The main working area. |
 | **Chat** | Conversation with the agent, scoped to the selection. Collapsible. |
@@ -69,7 +69,7 @@ If the project is unsupported or the agent cannot be reached, the cockpit says w
 - The tree grows from left to right: application, then pages, then their components.
 - Each node is a card with its name and a preview.
 - The tree opens showing pages and their first level of components. Deeper levels start collapsed.
-- A control on each card expands or collapses its children and shows how many there are.
+- A control on each card expands or collapses its children and shows how many there are. Expanding a branch again restores the connector lines to its children. The control stays above those connectors.
 - The layout is automatic. Cards cannot be dragged into new positions.
 
 ### 5.2 Node card
@@ -79,7 +79,7 @@ If the project is unsupported or the agent cannot be reached, the cockpit says w
 A node card shows:
 
 - The node's name.
-- Its preview, showing the whole capture inside the card.
+- Its preview, showing the whole capture inside the card. Page, layout and component cards use the same desktop viewport. A component capture is cropped to the visible component.
 - A count of variations, when there are any.
 - A quiet indicator when the preview is partial, stale or unavailable.
 - An **Uncertain** indicator when discovery could not confirm the relationship.
@@ -140,7 +140,7 @@ The designer selects two or more cards and chooses **Compare**. The previews app
 
 - Lists the same nodes as the canvas.
 - Selection is shared with the canvas in both directions.
-- Shows a variation count and a working indicator beside each node. A collapsed node includes the variations inside it.
+- Shows a variation count and a working indicator inside each row, aligned to the right. A collapsed node includes the variations inside it.
 - Marks a node whose relationship is uncertain.
 - A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field. Duplicate names are distinguished by path.
 

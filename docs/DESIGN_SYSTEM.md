@@ -115,14 +115,14 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 
 | Component | Purpose |
 |---|---|
-| `AppShell` | Top bar and the three resizable areas. The top bar shows the Designspan logo beside the project name, and hides the logo when the layout is too narrow |
-| `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status |
+| `AppShell` | Top bar and the three resizable areas. The top bar shows the Designspan logo beside the project name, and hides the logo when the layout is too narrow. The browser tab icon is the logogram from the left of the logo |
+| `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status. The expand control sits above the connector lines |
 | `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived. **Choose** is a regular hugging button |
 | `TreeEdge` | Connections between cards |
 | `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit |
 | `BuildingEffect` | Shimmer, border glow and sketch outline for a card that is being built |
 | `OutlineSearch` | Search that jumps to a node by name or path |
-| `OutlineTree` | The navigation outline. Row names include working, uncertain, unavailable and variation status |
+| `OutlineTree` | The navigation outline. Row names include working, uncertain, unavailable and variation status. Status badges sit inside the row, aligned to the right |
 | `ScopePath` | The current scope above the chat input |
 | `ChatPanel`, `ChatMessage`, `Composer` | The conversation, including other usages of a shared component, Confirm or Hide for an uncertain node, queued requests, collapsed past explorations and revision history for the selected node, a notice when an external agent is working, the files a selected variation changes in the design system, **Show 3 options** with a tooltip that says whether it uses the typed request, asks for alternatives of the current scope, or asks the designer to select a page or component first, **Constraints** with a chevron and a tooltip for layout, density, what may change and the number of options, and **State** named by the current choice, showing **Default state** or a secondary state, with a chevron and a tooltip for that choice. With nothing selected and an empty input, those two controls stay unavailable and ask the designer to select a page or component first |
 | `Collapsible` | A one-line disclosure with a count, used for past explorations and history. Open panels scroll inside a shared area at most 16rem tall |

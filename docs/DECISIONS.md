@@ -613,3 +613,21 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** After the last option appeared, the parent card could keep shimmering and the chat could stay without a completion summary.
 - **Alternatives:** Leave completion to the agent's last message; refresh the page to recover a missed update.
 - **Consequences:** Designers can tell when the options are ready to compare. A hung worker cannot keep the parent card in the building state.
+
+## DEC_068 --- Isolated component previews use the capture viewport width
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** An isolated component preview is as wide as the capture viewport. Canvas cards use the default desktop viewport of 1280 × 800. The capture is then cropped to the visible component. A component with no max width spans that desktop width. A narrower component keeps its own width.
+- **Reason:** Component previews were mounted in a 720px frame, which sits below common desktop breakpoints, so child cards showed a narrower layout than the page cards beside them.
+- **Alternatives:** Keep the 720px frame; keep the full desktop canvas including empty space; match the width the component occupies on its page.
+- **Consequences:** Desktop layout, type and wrapping on a component card match the page. The capture cache is retaken. Tablet and mobile captures use those viewport widths.
+
+## DEC_069 --- The favicon is the logo logogram
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The cockpit favicon is the logogram from the left of the Designspan logo, cropped and centred on a square. Light tabs use the dark bars from the light logo. Dark tabs use the light bars from the dark logo. The wordmark is omitted.
+- **Reason:** The full logo is too wide to read in a browser tab. The logogram is the distinctive part of the mark.
+- **Alternatives:** Use the full logo; redraw the mark; put the logogram on a filled tile.
+- **Consequences:** The tab icon stays recognisable at favicon sizes. Dark browser chrome keeps the bars visible.

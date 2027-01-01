@@ -43,7 +43,7 @@ function mountPreviews(workspace: string, targets: PreviewTarget[], revision: st
     const imp = name === "default" ? `import Target from ${spec};` : `import { ${name} as Target } from ${spec};`;
     writeIfChanged(
       path.join(dir, "page.tsx"),
-      `// @ts-nocheck\n${imp}\nimport { HideChrome } from "../chrome";\nexport default function CockpitPreview() {\n  return <><HideChrome /><div data-cockpit-preview=${JSON.stringify(t.key)} data-cockpit-revision=${JSON.stringify(revision)} style={{ width: "720px", display: "flow-root" }}><Target /></div></>;\n}\n`,
+      `// @ts-nocheck\n${imp}\nimport { HideChrome } from "../chrome";\nexport default function CockpitPreview() {\n  return <><HideChrome /><div data-cockpit-preview=${JSON.stringify(t.key)} data-cockpit-revision=${JSON.stringify(revision)} style={{ width: "100%", display: "flow-root" }}><Target /></div></>;\n}\n`,
     );
   }
   for (const entry of fs.readdirSync(root)) if (!keep.has(entry)) fs.rmSync(path.join(root, entry), { recursive: true, force: true });

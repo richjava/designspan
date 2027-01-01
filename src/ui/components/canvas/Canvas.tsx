@@ -172,6 +172,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
         nodesDraggable={false}
         nodesConnectable={false}
         edgesFocusable={false}
+        elevateEdgesOnSelect={false}
         disableKeyboardA11y
         fitView={!initial}
         fitViewOptions={fitOptions}

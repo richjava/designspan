@@ -76,6 +76,7 @@ it("mounts component previews outside the discovered routes", () => {
   expect(fs.readFileSync(path.join(dir, "app/cockpit-preview/abc/page.tsx"), "utf8")).toContain('import { Card as Target } from "../../../components/card"');
   expect(fs.readFileSync(path.join(dir, "app/cockpit-preview/def/page.tsx"), "utf8")).toContain('import Target from "../../../.cockpit/previews/Card"');
   expect(fs.readFileSync(path.join(dir, "app/cockpit-preview/abc/page.tsx"), "utf8")).toContain("HideChrome");
+  expect(fs.readFileSync(path.join(dir, "app/cockpit-preview/abc/page.tsx"), "utf8")).toContain('width: "100%"');
   expect(nextjs.routes(dir).map((r) => r.route)).toEqual(["/"]);
 
   nextjs.mountPreviews(dir, [], "r2");

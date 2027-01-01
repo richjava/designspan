@@ -31,8 +31,8 @@ export interface TreeNode {
 
 function Items({ nodes }: { nodes: TreeNode[] }) {
   return nodes.map((node) => (
-    <TreeItem key={node.id} value={node.id} label={node.label} className="flex flex-wrap items-center">
-      <TreeItemLabel className="h-control min-w-0 flex-1 gap-1.5 data-selected:bg-accent-subtle data-selected:font-semibold data-selected:text-text">
+    <TreeItem key={node.id} value={node.id} label={node.label} aria-label={node.name ?? node.label} className="flex flex-wrap items-center">
+      <TreeItemLabel className="flex h-control w-full min-w-0 items-center gap-1.5 data-selected:bg-accent-subtle data-selected:font-semibold data-selected:text-text">
         {node.children?.length ? (
           <TreeItemIndicator>
             <ChevronDown aria-hidden="true" className="size-3.5" />
@@ -41,8 +41,8 @@ function Items({ nodes }: { nodes: TreeNode[] }) {
         {node.icon}
         <span className="truncate">{node.label}</span>
         {node.name && node.name !== node.label ? <span className="sr-only">{node.name.slice(node.label.length)}</span> : null}
+        {node.badge && <span className="ml-auto shrink-0" aria-hidden="true">{node.badge}</span>}
       </TreeItemLabel>
-      {node.badge && <span className="ml-auto shrink-0 pr-1" aria-hidden="true">{node.badge}</span>}
       {node.children?.length ? (
         <TreeGroup className="w-full">
           <Items nodes={node.children} />

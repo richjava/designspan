@@ -181,7 +181,7 @@ export class PreviewService {
   private key(node: ArchitectureNode, revision = this.revision, viewport: ViewportSize = DEFAULT_VIEWPORT, state: NodeState = "default") {
     const subject = node.type === "component" ? (node.definition?.id ?? node.id) : node.id;
     const focus = parseNodeState(state);
-    return hash(`${revision}|${subject}|isolated|${viewportKey(viewport)}${focus === "default" ? "" : `|${focus}`}|capture-4`);
+    return hash(`${revision}|${subject}|isolated|${viewportKey(viewport)}${focus === "default" ? "" : `|${focus}`}|capture-5`);
   }
 
   private metaFile(node: ArchitectureNode, revision = this.revision, viewport: ViewportSize = DEFAULT_VIEWPORT, state: NodeState = "default") {
@@ -371,9 +371,10 @@ export class PreviewService {
             }
           });
           await applyPreviewState(page, state, isComponent);
-          await el.evaluate((root: HTMLElement, minHeight: number) => {
-            root.style.minHeight = `${minHeight}px`;
-          }, viewport.height);
+          await el.evaluate((root: HTMLElement, size: { width: number; height: number }) => {
+            root.style.width = `${size.width}px`;
+            root.style.minHeight = `${size.height}px`;
+          }, viewport);
           const measured = await measureComponentPreview(page);
           if (measured.kind === "empty") return fail("This component rendered nothing visible.");
           if (measured.kind === "hidden") return fail("This component is visually hidden.");

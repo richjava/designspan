@@ -147,6 +147,7 @@ A selected component node can be rendered on its own.
 - A preview harness supplies props, fixtures and required providers.
 - The cockpit generates a harness when a component needs props and none exists.
 - The agent can create or update a harness for a node.
+- An isolated component preview uses the same viewport as a page. Canvas cards use the desktop viewport, and the capture is cropped to the visible component.
 
 ### REQ_013 --- Show preview fidelity
 **Must · MVP · PP_010**

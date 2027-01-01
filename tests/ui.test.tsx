@@ -298,7 +298,12 @@ test("enlarged previews can switch context and keep the selection", async () => 
     expect(node).toBeTruthy();
     return node!;
   });
-  fireEvent.click(card);
+  fireEvent.click(screen.getByRole("button", { name: "Collapse Home › Statistics" }));
+  await waitFor(() => expect(document.querySelector('.react-flow__node[data-id="card"]')).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Expand Home › Statistics" }));
+  await waitFor(() => expect(document.querySelector('.react-flow__node[data-id="card"]')).toBeTruthy());
+  const restored = document.querySelector('.react-flow__node[data-id="card"]')!;
+  fireEvent.click(restored);
   fireEvent.keyDown(document.body, { key: " " });
   expect(await screen.findByRole("dialog", { name: "StatCard" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "StatCard" })).toBeTruthy();
@@ -779,6 +784,10 @@ test("the cockpit can be operated with the keyboard and named for assistive tech
   expect(screen.getByRole("main", { name: "Canvas" })).toBeTruthy();
   expect(screen.getByRole("complementary", { name: "Chat" })).toBeTruthy();
   expect(screen.getByRole("treeitem", { name: "Home, Unavailable, 1 variation" })).toBeTruthy();
+  const homeRow = screen.getByRole("treeitem", { name: "Home, Unavailable, 1 variation" });
+  expect(homeRow.querySelector(".h-control")?.textContent).toContain("Unavailable");
+  expect(homeRow.querySelector(".h-control")?.textContent).toContain("1");
+  expect(homeRow.getAttribute("aria-label")).toBe("Home, Unavailable, 1 variation");
   expect(document.querySelector('.react-flow__node[data-id="page://Header"]')?.getAttribute("aria-label")).toBe("Home › Header");
   expect(document.querySelector('.react-flow__node[data-id="page:/settings/Header"]')?.getAttribute("aria-label")).toBe("Settings › Header");
   expect(document.querySelector('.react-flow__node[data-id="variation:v1"]')?.getAttribute("aria-label")).toContain("Design system");

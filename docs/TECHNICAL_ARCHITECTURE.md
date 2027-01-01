@@ -54,7 +54,7 @@ Everything runs on the developer's machine. The cockpit server is a single Node.
 *REQ_001, REQ_002, REQ_003, REQ_055*
 
 - The product ships as one npm package written in TypeScript. The published package is `designspan`. The package repository is `https://github.com/richjava/designspan`.
-- The cockpit UI is prebuilt and served by the cockpit server, so the host project does not compile it.
+- The cockpit UI is prebuilt and served by the cockpit server, so the host project does not compile it. The built UI includes a favicon made from the logo logogram.
 - The published tarball contains the built CLI, the built UI, the README, the license and the logo.
 - `designspan init` detects the framework and creates the project configuration.
 - `designspan` starts the server and opens the browser. If the project has not been initialised, it initialises it first.
@@ -206,6 +206,7 @@ The framework adapter mounts a preview route inside the render workspace only. T
 
 - The mounted route is excluded from commits and never appears in the developer's working tree.
 - The route renders inside the app's root layout, and the preview hides the surrounding layout chrome.
+- The isolated preview is as wide as the capture viewport, so a component uses the same breakpoint as a page. Canvas cards use the default desktop viewport.
 - A harness imports the real component and supplies props and providers.
 - A shared wrapper harness can supply app-wide providers and global styles.
 - If no harness exists and the component needs props, the cockpit generates one from the component's TypeScript types, with sample values for required props. A generated harness is rewritten when the types change. A harness written by the agent or the designer is left unchanged.
@@ -219,7 +220,7 @@ Using the host's own Next.js dev server keeps server components, styling and bui
 
 ### 8.4 Capture
 
-A headless browser, Playwright with Chromium or an installed Google Chrome, loads the preview at the chosen viewport, waits for it to settle and takes a screenshot. Settlement uses the default motion preference, then waits for fonts, images, busy indicators, client entrance effects and entrance animations so the capture matches the rendered page. Component previews are cropped to the visible component. The preview root is given the viewport height so fixed or otherwise out-of-flow content can be captured. Content that is clipped, fully transparent or otherwise visually hidden is not treated as a capture. The default viewport is 1280 × 800. Tablet is 768 × 1024 and Mobile is 390 × 844. For hover, focus, active and disabled, the capture applies that interaction before the screenshot. On a page, hover and active are applied to the controls and hover-styled elements outside page navigation. Focus uses the first control outside page navigation. For loading, empty and error, the capture marks the page with that state so the rendered implementation can show it. Canvas cards fit the whole capture inside the card. A change to capture settlement or measurement recaptures cached previews.
+A headless browser, Playwright with Chromium or an installed Google Chrome, loads the preview at the chosen viewport, waits for it to settle and takes a screenshot. Settlement uses the default motion preference, then waits for fonts, images, busy indicators, client entrance effects and entrance animations so the capture matches the rendered page. Component previews fill the capture viewport, then are cropped to the visible component. A component with no max width therefore spans the desktop width. A narrower component keeps its own width. The preview root is given the viewport height so fixed or otherwise out-of-flow content can be captured. Content that is clipped, fully transparent or otherwise visually hidden is not treated as a capture. The default viewport is 1280 × 800. Tablet is 768 × 1024 and Mobile is 390 × 844. For hover, focus, active and disabled, the capture applies that interaction before the screenshot. On a page, hover and active are applied to the controls and hover-styled elements outside page navigation. Focus uses the first control outside page navigation. For loading, empty and error, the capture marks the page with that state so the rendered implementation can show it. Canvas cards fit the whole capture inside the card. A change to capture settlement or measurement recaptures cached previews.
 
 The service records errors from the page and uses them to set fidelity. An unexpected capture failure is retried once.
 

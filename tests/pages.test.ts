@@ -68,6 +68,7 @@ describe("pages router", () => {
     nextjsPages.mountPreviews(dir, [{ key: "abc", definition }, { key: "def", definition, harness: ".cockpit/previews/Card.tsx" }], "r1");
     expect(fs.readFileSync(path.join(dir, "pages/cockpit-preview/abc.tsx"), "utf8")).toContain('import { StatCard as Target } from "../../components/stat-card"');
     expect(fs.readFileSync(path.join(dir, "pages/cockpit-preview/def.tsx"), "utf8")).toContain('import Target from "../../.cockpit/previews/Card"');
+    expect(fs.readFileSync(path.join(dir, "pages/cockpit-preview/abc.tsx"), "utf8")).toContain('width: "100%"');
     expect(fs.readFileSync(path.join(dir, "pages/api/cockpit-preview/revision.ts"), "utf8")).toContain('"r1"');
     expect(nextjsPages.previewPath("revision")).toBe("/api/cockpit-preview/revision");
     expect(nextjsPages.previewPath("abc")).toBe("/cockpit-preview/abc");

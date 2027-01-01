@@ -1,4 +1,4 @@
-import type { Node, NodeProps } from "@xyflow/react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import clsx from "clsx";
 import { AppWindow, Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, File, LayoutTemplate } from "lucide-react";
 import type { ArchitectureNode } from "../../../core/architecture/types";
@@ -33,6 +33,9 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
   const isRoot = node.type === "application";
   return (
     <div className="relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: isRoot ? ROOT_HEIGHT : CARD_HEIGHT }}>
+      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <Handle type="source" position={Position.Right} isConnectable={false} />
+      <Handle id="branch" type="source" position={Position.Bottom} isConnectable={false} style={{ left: 16 }} />
       <div className="flex h-5 items-center gap-1.5">
         <Icon aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" />
         <span className={clsx("truncate font-medium", selected && "text-accent")}>{node.name}</span>
@@ -71,7 +74,7 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
           aria-label={`${expanded ? "Collapse" : "Expand"} ${path}`}
           aria-expanded={expanded}
           size="pill"
-          className="nodrag absolute top-1/2 -right-3 -translate-y-1/2"
+          className="nodrag absolute top-1/2 -right-3 z-10 -translate-y-1/2"
           onClick={(e) => { e.stopPropagation(); onToggle(node.id); }}
           onDoubleClick={(e) => e.stopPropagation()}
         >

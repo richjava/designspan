@@ -1,4 +1,4 @@
-import type { Node, NodeProps } from "@xyflow/react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import clsx from "clsx";
 import { Archive, Check, Copy, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import type { PreviewState } from "../../../core/previews/types";
@@ -37,7 +37,9 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
     return run(v.id);
   };
   return (
-    <div className="group flex flex-col gap-1" style={{ width: CARD_WIDTH, height: VARIATION_HEIGHT }}>
+    <div className="group relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: VARIATION_HEIGHT }}>
+      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <Handle id="branch" type="source" position={Position.Bottom} isConnectable={false} style={{ left: 16 }} />
       <div className="flex h-5 items-center gap-1.5">
         <span className={clsx("truncate font-medium", selected ? "text-accent" : "text-variation")} title={v.brief}>{label}</span>
         <span className="ml-auto flex gap-1">
