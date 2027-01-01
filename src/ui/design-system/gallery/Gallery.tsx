@@ -46,7 +46,7 @@ function Samples({ theme }: { theme: string }) {
       </Section>
       <Section title="Buttons">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary">Apply</Button>
+          <Button variant="primary">Commit</Button>
           <Button>Duplicate</Button>
           <Button tooltip="Ask for three alternatives of this scope">Show 3 options</Button>
           <Button variant="ghost">Cancel</Button>
@@ -135,7 +135,7 @@ function Samples({ theme }: { theme: string }) {
       </Section>
       <Section title="Outline">
         <div className="w-64 overflow-hidden rounded-card border border-border">
-          <PanelHeader actions={<IconButton label={`${theme} collapse navigator`}><PanelLeftClose aria-hidden="true" /></IconButton>}>Navigator</PanelHeader>
+          <PanelHeader actions={<><IconButton label={`${theme} refresh navigator`}><RefreshCw aria-hidden="true" /></IconButton><IconButton label={`${theme} collapse navigator`}><PanelLeftClose aria-hidden="true" /></IconButton></>}>Navigator</PanelHeader>
           <div className="border-b border-border p-2">
             <Combobox>
               <ComboboxLabel className="sr-only">{`${theme} search nodes`}</ComboboxLabel>

@@ -66,7 +66,7 @@ describe("remove", () => {
     fs.writeFileSync(path.join(service.openEdit(DESIGN, "card"), "card.tsx"), "new\n");
     service.finishEdit(DESIGN, "Edit card");
     store.close();
-    await expect(removeCockpit(dir)).rejects.toThrow("unapplied changes");
+    await expect(removeCockpit(dir)).rejects.toThrow("uncommitted changes");
     expect(fs.existsSync(path.join(dir, ".cockpit"))).toBe(true);
     expect(fs.readFileSync(path.join(dir, "card.tsx"), "utf8")).toBe("card\n");
     await removeCockpit(dir, { force: true });

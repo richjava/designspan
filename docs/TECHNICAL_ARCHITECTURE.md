@@ -311,6 +311,7 @@ If an edit leaves files outside the scope, the cockpit gives the agent one corre
 - A developer details panel, closed by default, shows source, file changes, branch names and the revision log. Opening a source file launches the editor without changing the working tree.
 - The outline search field jumps to a node by name or path. Cmd/Ctrl+K focuses it, expanding Navigator first if that sidebar is collapsed.
 - Navigator and Chat are resizable sidebars that can collapse to a narrow rail. The saved layout, including a collapsed sidebar, is restored on the next visit.
+- The top-bar Commit action writes the design line to the source branch. The Git operation remains Apply.
 - When code changes outside the cockpit, the architecture and previews refresh from the event stream.
 - The canvas uses React Flow for panning, zooming and custom node cards, with a tree layout algorithm computing positions. Zoom ranges from 0.1 to 6. Fit to view stays at most at 1.
 - The UI reads state from the server and receives updates over a server-sent event stream.

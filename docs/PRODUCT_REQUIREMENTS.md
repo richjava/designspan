@@ -615,7 +615,7 @@ The designer can change the current design of a node without creating a variatio
 ### REQ_065 --- Apply the design to the source branch
 **Must · MVP · PP_006, PP_015**
 
-The developer can apply the design line to the source branch in one action.
+The developer can apply the design line to the source branch in one action. The cockpit labels that action **Commit**.
 
 - Applying creates one commit on the source branch.
 - That commit contains only the design changes. Uncommitted work that existed beforehand stays uncommitted.

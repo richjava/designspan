@@ -1,4 +1,4 @@
-import { Code2, Keyboard, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Redo2, RefreshCw, Undo2 } from "lucide-react";
+import { Check, Code2, Keyboard, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Redo2, RefreshCw, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { definitionUsages, otherUsages, usagePath } from "../../core/architecture/shared";
 import type { ArchitectureModel } from "../../core/architecture/types";
@@ -287,7 +287,7 @@ export function App() {
     if (!result || result.status === "nothing") return setPrompt(null);
     if (result.status === "applied") {
       setPrompt(null);
-      notify(`Applied to ${result.branch}`, { description: `${result.changes} design ${result.changes === 1 ? "change" : "changes"} saved.` });
+      notify(`Committed to ${result.branch}`, { description: `${result.changes} design ${result.changes === 1 ? "change" : "changes"} saved.` });
       return;
     }
     setPrompt({ result, options: merged });
@@ -522,18 +522,19 @@ export function App() {
           <IconButton label={history?.undoLabel ? `Undo ${history.undoLabel}` : "Undo"} disabled={!history?.canUndo} onClick={undo}><Undo2 aria-hidden="true" /></IconButton>
           <IconButton label={history?.redoLabel ? `Redo ${history.redoLabel}` : "Redo"} disabled={!history?.canRedo} onClick={redo}><Redo2 aria-hidden="true" /></IconButton>
         </div>
+        {design && (
+          <Button variant="primary" disabled={!design.pending} tooltip={`Commit to ${design.branch}`} onClick={() => apply()}>
+            <Check aria-hidden="true" />
+            Commit
+            {design.pending > 0 && <span className="opacity-80">({design.pending})</span>}
+          </Button>
+        )}
         <div className="flex min-w-0 flex-1 justify-center">
           {warning ? <Badge tone="warning">{warning}</Badge> : <span role="status" className="text-caption text-text-muted">{saving ? "Saving…" : "Saved"}</span>}
         </div>
         <IconButton label="Keyboard shortcuts" onClick={openShortcuts}><Keyboard aria-hidden="true" /></IconButton>
         <IconButton label="Developer details" onClick={() => setDeveloper((open) => !open)}><Code2 aria-hidden="true" /></IconButton>
         <ThemeSwitch />
-        {design && (
-          <Button variant="primary" disabled={!design.pending} onClick={() => apply()}>
-            Apply to {design.branch}
-            {design.pending > 0 && <span className="opacity-80">({design.pending})</span>}
-          </Button>
-        )}
       </header>
       <div className="min-h-0 flex-1">
         <Panels id="cockpit-layout" label="Workspace" controller={panels} onLayoutChange={syncSidebars} onLayoutCommit={syncSidebars}>
@@ -543,7 +544,7 @@ export function App() {
             </SidebarRail>
             <SidebarBody collapsed={sidebars.outline}>
             <nav id="architecture" tabIndex={-1} aria-label="Navigator" className="flex min-h-0 flex-1 flex-col">
-            <PanelHeader actions={<><IconButton label="Collapse navigator" onClick={() => { panels.collapse("outline"); syncSidebars(); }}><PanelLeftClose aria-hidden="true" /></IconButton><IconButton label="Refresh navigator" onClick={refresh}><RefreshCw aria-hidden="true" /></IconButton></>}>
+            <PanelHeader actions={<><IconButton label="Refresh navigator" onClick={refresh}><RefreshCw aria-hidden="true" /></IconButton><IconButton label="Collapse navigator" onClick={() => { panels.collapse("outline"); syncSidebars(); }}><PanelLeftClose aria-hidden="true" /></IconButton></>}>
               Navigator
             </PanelHeader>
             <div className="border-b border-border p-2">
@@ -597,7 +598,7 @@ export function App() {
             </SidebarRail>
             <SidebarBody collapsed={sidebars.chat}>
             <aside id="chat" tabIndex={-1} aria-label="Chat" className="flex min-h-0 flex-1 flex-col">
-            <PanelHeader actions={<IconButton label="Collapse chat" onClick={() => { panels.collapse("chat-panel"); syncSidebars(); }}><PanelRightClose aria-hidden="true" /></IconButton>}>Chat</PanelHeader>
+            <PanelHeader leading={<IconButton label="Collapse chat" onClick={() => { panels.collapse("chat-panel"); syncSidebars(); }}><PanelRightClose aria-hidden="true" /></IconButton>}>Chat</PanelHeader>
             <ChatPanel
               chat={chat}
               scope={scopeParts}

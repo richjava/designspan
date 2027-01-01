@@ -23,11 +23,12 @@ export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-control border border-border bg-surface-hover px-1 font-sans text-caption text-text-muted">{children}</kbd>;
 }
 
-export function PanelHeader({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function PanelHeader({ children, actions, leading }: { children: ReactNode; actions?: ReactNode; leading?: ReactNode }) {
   return (
-    <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
-      <h2 className="text-title font-semibold">{children}</h2>
-      {actions}
+    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-3">
+      {leading}
+      <h2 className="min-w-0 flex-1 truncate text-title font-semibold">{children}</h2>
+      {actions ? <div className="flex items-center gap-0.5">{actions}</div> : null}
     </div>
   );
 }

@@ -28,7 +28,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Logo  Project   Undo  Redo      Saved        Apply to feature/dash  │
+│  Logo  Project   Undo  Redo  ✓ Commit      Saved                    │
 ├────────────┬─────────────────────────────────────┬───────────────────┤
 │            │                                     │                   │
 │  Outline   │               Canvas                │       Chat        │
@@ -40,10 +40,10 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 | Area | Role |
 |---|---|
-| **Top bar** | Designspan logo, project name, undo and redo, save status, keyboard shortcuts, developer details, a compact theme menu, and the Apply action. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
-| **Outline** | Navigator: compact navigation of the architecture. The header control collapses it to a narrow rail; the rail control expands it again. |
+| **Top bar** | Designspan logo, project name, undo and redo, Commit with a tick, save status, keyboard shortcuts, developer details, and a compact theme menu. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
+| **Outline** | Navigator: compact navigation of the architecture. Refresh and collapse sit together on the right of the header, with collapse at the far right. The rail control expands it again. |
 | **Canvas** | The visual tree. The main working area. |
-| **Chat** | Conversation with the agent, scoped to the selection. The header control collapses it to a narrow rail; the rail control expands it again. |
+| **Chat** | Conversation with the agent, scoped to the selection. The collapse control sits on the left of the header. The rail control expands it again. |
 
 The layout is designed for desktop screens.
 
@@ -143,7 +143,7 @@ The designer selects two or more cards and chooses **Compare**. The previews app
 - Shows a variation count and a working indicator inside each row, aligned to the right. A collapsed node includes the variations inside it.
 - Marks a node whose relationship is uncertain.
 - A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field, and expands Navigator first if it is collapsed. Duplicate names are distinguished by path.
-- Navigator can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle.
+- Navigator can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle. Refresh sits immediately left of collapse, and both sit on the right of the header.
 
 ## 7. Chat
 
@@ -156,7 +156,7 @@ The designer selects two or more cards and chooses **Compare**. The previews app
 - With nothing selected, the scope is the whole application.
 - Each message records the scope it was applied to.
 - When the selected node is uncertain, the chat explains why and offers **Confirm** and **Hide**. Confirm keeps the node. Hide removes it. Both are design-line revisions and can be undone. The designer can also ask the agent to confirm, hide or reparent the node.
-- Chat can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle. Enter focuses the request field, and expands Chat first if it is collapsed.
+- Chat can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle. The collapse control sits on the left of the header. Enter focuses the request field, and expands Chat first if it is collapsed.
 
 #### Inferring the intended scope
 
@@ -298,13 +298,13 @@ A variation that changes shared tokens or design-system components carries a lab
 - A history list on a node or variation shows its revisions by their request. Selecting one previews it, and it can be restored. Discarded variations of that node can be restored from the same list during the session. Archived variations of that node stay listed after a restart; selecting one previews it, and it can be restored or discarded. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
 - Decision history for past explorations is available from the node. Each record shows the brief, the outcome, the agent report and a capture where one exists. A shared component shows the same history from any of its usages. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
 
-## 10. Applying to the project
+## 10. Committing to the project
 
 *REQ_065, REQ_066*
 
-- The Apply action names the source branch and shows how many design changes are waiting.
-- It is hidden or inactive when there is nothing to apply.
-- Clicking it commits the design changes to the source branch and confirms the result.
+- The **Commit** action sits in the top bar after undo and redo, with a tick, and shows how many design changes are waiting.
+- It is hidden or inactive when there is nothing to commit.
+- Clicking it writes the design changes to the source branch as one commit and confirms the result.
 - If the source branch has moved on, the cockpit reconciles automatically.
 - If a conflict cannot be resolved, the cockpit explains which files are involved and offers to let the agent resolve it or to open the details.
 - If the design builds on uncommitted work, the cockpit lists those files and offers to include them in the same commit.
@@ -331,7 +331,7 @@ Modal dialogs are reserved for situations where the cockpit cannot continue safe
 
 *REQ_043*
 
-A developer panel, closed by default, shows the source file, the changes in the selection, the branch names and the revision log. The designer can open a node's source file in their editor. The main interface keeps design language: Saved, Undo and Apply.
+A developer panel, closed by default, shows the source file, the changes in the selection, the branch names and the revision log. The designer can open a node's source file in their editor. The main interface keeps design language: Saved, Undo and Commit.
 
 ## 13. Language
 
@@ -339,9 +339,9 @@ A developer panel, closed by default, shows the source file, the changes in the 
 |---|---|
 | Variation, option | Branch, worktree |
 | Choose | Merge, select and integrate |
-| Apply to `branch name` | Push, rebase |
-| Undo, history | Commit, revert commit |
-| Saved | Committed |
+| Commit | Push, rebase, Apply |
+| Undo, history | Revert commit |
+| Saved | Already committed |
 
 ## 14. Keyboard
 
@@ -372,4 +372,4 @@ Skip links jump to Navigator, Canvas and Chat, and to Developer details while th
 4. They enlarge option B and type "Make the icons smaller." B updates in place.
 5. They click **Choose** on B, and the other options are cleared.
 6. They select **Header** and type "Reduce the padding." The header updates directly.
-7. They click **Apply to feature/dashboard** and return to their editor.
+7. They click **Commit** and return to their editor.

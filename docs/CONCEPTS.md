@@ -60,7 +60,7 @@ By default, a variation of a shared component changes the component definition a
 | **Current design** | The implementation presently in effect on the design line. |
 | **Source branch** | The developer's own branch from which design work started. |
 | **Design line** | The cockpit-managed working line of the host project. It starts from the source branch, including any uncommitted changes, and receives chosen variations and direct edits. |
-| **Apply** | Committing the changes on the design line to the source branch. |
+| **Commit** | The cockpit action that writes the design-line changes to the source branch as one Git commit. |
 
 "Default" on its own is avoided. Use **default state** for a UI state and **current design** for an implementation.
 

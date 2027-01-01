@@ -21,7 +21,7 @@ export async function removeCockpit(projectDir: string, options: RemoveOptions =
   }
   if (repo && await cockpitRunning(repo.gitDir)) throw new Error("Stop the cockpit before removing it.");
   if (repo && !options.force && unappliedDesign(repo)) {
-    throw new Error("The design line has unapplied changes. Apply them first, or run designspan remove --force to discard them.");
+    throw new Error("The design line has uncommitted changes. Commit them first, or run designspan remove --force to discard them.");
   }
   if (repo) {
     removeWorktrees(repo);

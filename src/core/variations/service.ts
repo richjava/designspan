@@ -613,7 +613,7 @@ export class VariationService {
     const changes = this.pendingChanges();
     if (options.target === "current") {
       const other = this.store.designLine(this.repo.branch());
-      if (other && other.id !== this.line.id) return { status: "failed", message: `${other.sourceBranch} already has its own design. Apply to ${this.line.sourceBranch} instead.` };
+      if (other && other.id !== this.line.id) return { status: "failed", message: `${other.sourceBranch} already has its own design. Commit to ${this.line.sourceBranch} instead.` };
     }
     if (!changes.length) return { status: "nothing" };
     const message = changes.length === 1 ? `Design: ${changes[0]}` : `Apply design changes\n\n${changes.map((c) => `- ${c}`).join("\n")}`;
@@ -654,7 +654,7 @@ export class VariationService {
     const snapshot = live ? this.repo.snapshot(intent.commit) : intent.commit;
     const branch = live && !this.store.designLine(intent.branch) ? intent.branch : this.line.sourceBranch;
     this.store.transaction(() => {
-      const revisionId = this.store.addRevision(this.line.id, snapshot, `Applied to ${intent.branch}`, { previous: this.line.revisionId, boundary: true });
+      const revisionId = this.store.addRevision(this.line.id, snapshot, `Committed to ${intent.branch}`, { previous: this.line.revisionId, boundary: true });
       this.saveLine({ ...this.line, sourceBranch: branch, base: intent.commit, snapshot, current: snapshot, revisionId });
       this.store.clearIntent("apply");
     });

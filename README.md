@@ -4,7 +4,7 @@
 
 # Designspan
 
-Designspan gives Next.js developers more design control by putting the whole app on a canvas. Pages, layouts, and components appear as a tree of rendered previews. Select a card, ask your coding agent for alternatives, compare the results, and apply the design you choose.
+Designspan gives Next.js developers more design control by putting the whole app on a canvas. Pages, layouts, and components appear as a tree of rendered previews. Select a card, ask your coding agent for alternatives, compare the results, and commit the design you choose.
 
 <p align="center">
   <img src="assets/screenshot.png" alt="The Designspan cockpit showing three Statistics variations on the canvas, with the architecture outline on the left and the matching chat request on the right" width="960" />
@@ -93,11 +93,11 @@ Google Chrome also works for preview captures.
 2. Ask for a change, or use **Show 3 options** to explore alternatives.
 3. Review the rendered cards. Refine a variation in chat, duplicate it, or compare several cards.
 4. Choose the variation you want. The other variations of that node are cleared, and undo can restore them.
-5. Apply the design to your source branch when the session is finished.
+5. Commit the design to your source branch when the session is finished.
 
 Chat can also choose, discard, archive, and undo. **Constraints** sets layout, density, what may change, and the number of options. **State** chooses the default state or a secondary state such as hover, focus, or loading.
 
-Your working tree and branches stay unchanged while you design. Designspan works on its own design line until you apply.
+Your working tree and branches stay unchanged while you design. Designspan works on its own design line until you commit.
 
 ### 5. Stop or remove
 
@@ -109,7 +109,7 @@ To remove Designspan from the project, stop it first, then run:
 npx designspan remove
 ```
 
-Applied design changes stay on the source branch. Unapplied design-line changes must be applied first, or discarded with `npx designspan remove --force`.
+Committed design changes stay on the source branch. Uncommitted design-line changes must be committed first, or discarded with `npx designspan remove --force`.
 
 ## What you get
 
@@ -118,7 +118,7 @@ Applied design changes stay on the source branch. Unapplied design-line changes 
 - **Direct the work in chat.** The selected node is the scope. Constraints, viewport, and secondary states stay available without rewriting the same limits in every request.
 - **Judge a design in context.** Open an enlarged preview, switch between isolated, parent, and page context, compare cards side by side, and inspect desktop, tablet, and mobile sizes.
 - **Keep moving.** Changes save automatically as revisions. Undo and redo cover routine work. Choosing a variation updates the design and clears the others.
-- **Apply when you are ready.** Your own working tree stays untouched until Apply creates one commit on the source branch with only the design changes.
+- **Commit when you are ready.** Your own working tree stays untouched until Commit creates one commit on the source branch with only the design changes.
 - **Keep the project's design system.** The agent inspects existing tokens, components, and conventions before changing the UI.
 
 ## Commands

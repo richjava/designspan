@@ -159,11 +159,11 @@ test("variations can be chosen and the design applied", async () => {
   await waitFor(() => expect(screen.queryByRole("button", { name: "Choose A: Compact" })).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Show 1 variation of Home" }));
   fireEvent.click(await screen.findByRole("button", { name: "Choose A: Compact" }));
-  const apply = await screen.findByRole("button", { name: /Apply to main/ });
+  const apply = await screen.findByRole("button", { name: /Commit/ });
   await waitFor(() => expect(apply.textContent).toContain("(1)"));
 
   fireEvent.click(apply);
-  fireEvent.click(await screen.findByRole("button", { name: "Include and apply" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Include and commit" }));
   await waitFor(() => expect(calls).toHaveLength(3));
   expect(calls).toEqual([["choose", { id: "v1" }], ["apply", {}], ["apply", { includeUncommitted: true }]]);
   cleanup();

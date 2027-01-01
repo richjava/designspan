@@ -676,3 +676,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Cards are 240px wide and show a 1280px capture, so the previous 2× limit still left the preview too small to inspect on the canvas.
 - **Alternatives:** Keep the 2× limit and rely only on the enlarged preview; raise the limit without a cap.
 - **Consequences:** Pinch and the zoom controls can bring a card close enough to read the capture. Double-click still opens the enlarged preview.
+
+## DEC_075 --- The source-branch action is labelled Commit
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The top-bar action that writes design-line changes to the source branch is labelled **Commit** and shows a tick. It sits after undo and redo. Navigator keeps refresh immediately left of collapse, grouped on the right of that header. Chat keeps collapse on the left of its header.
+- **Reason:** The action creates a commit, and a tick matches the control developers already know from editors. The collapse controls sit on the outer edge of each sidebar header.
+- **Alternatives:** Keep Apply to `branch`; put Commit on the right of the top bar; keep both collapse controls on the right of their headers.
+- **Consequences:** The implementation still uses Apply for the Git operation. The main interface uses Commit.

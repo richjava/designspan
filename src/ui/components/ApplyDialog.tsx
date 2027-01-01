@@ -6,8 +6,8 @@ export type ApplyPrompt = Extract<ApplyResult, { status: "overlap" | "other-bran
 const titles = {
   overlap: "Include your uncommitted changes?",
   "other-branch": "Which branch should get the design?",
-  conflict: "The design couldn't be applied",
-  failed: "The design couldn't be applied",
+  conflict: "The design couldn't be committed",
+  failed: "The design couldn't be committed",
 };
 
 function Files({ files }: { files: string[] }) {
@@ -23,11 +23,11 @@ export function ApplyDialog({ prompt, onClose, onApply }: { prompt: ApplyPrompt 
     <Dialog open={!!prompt} onClose={onClose} title={prompt ? titles[prompt.status] : ""}>
       {prompt?.status === "overlap" && (
         <>
-          <p>The design builds on changes you haven't committed in these files. Applying can include those changes in the same commit.</p>
+          <p>The design builds on changes you haven't committed in these files. Committing can include those changes in the same commit.</p>
           <Files files={prompt.files} />
           <div className="flex justify-end gap-2">
             <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" onClick={() => onApply({ includeUncommitted: true })}>Include and apply</Button>
+            <Button variant="primary" onClick={() => onApply({ includeUncommitted: true })}>Include and commit</Button>
           </div>
         </>
       )}
@@ -36,8 +36,8 @@ export function ApplyDialog({ prompt, onClose, onApply }: { prompt: ApplyPrompt 
           <p>This design started on {prompt.original}, but {prompt.current} is checked out now.</p>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose}>Cancel</Button>
-            <Button onClick={() => onApply({ target: "current" })}>Apply to {prompt.current}</Button>
-            <Button variant="primary" onClick={() => onApply({ target: "original" })}>Apply to {prompt.original}</Button>
+            <Button onClick={() => onApply({ target: "current" })}>Commit to {prompt.current}</Button>
+            <Button variant="primary" onClick={() => onApply({ target: "original" })}>Commit to {prompt.original}</Button>
           </div>
         </>
       )}
