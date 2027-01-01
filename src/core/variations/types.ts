@@ -62,6 +62,7 @@ export interface Revision {
   effects: StatusChange[];
   boundary: boolean;
   abandoned: boolean;
+  nodeId: string | null;
 }
 
 export interface HistoryRevision {

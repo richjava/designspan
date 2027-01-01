@@ -391,7 +391,7 @@ This is the record of significant product and technical decisions. New decisions
 
 ## DEC_043 --- Revision history is browsable from the selected node
 
-**Date:** 31 December 2026 · **Status:** Accepted
+**Date:** 31 December 2026 · **Status:** Superseded by DEC_076
 
 - **Decision:** Chat shows the revisions of the selected variation, or of the design line when a node is selected. Each revision is named by its request. Selecting one previews that commit, and restoring it saves a new revision with that content. Discarded variations of the node stay restorable from the same list during the session.
 - **Reason:** Stage 2 completes REQ_063 so the designer can jump to an earlier design without stepping through undo.
@@ -685,3 +685,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** The action creates a commit, and a tick matches the control developers already know from editors. The collapse controls sit on the outer edge of each sidebar header.
 - **Alternatives:** Keep Apply to `branch`; put Commit on the right of the top bar; keep both collapse controls on the right of their headers.
 - **Consequences:** The implementation still uses Apply for the Git operation. The main interface uses Commit.
+
+## DEC_076 --- History follows the selected node
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Chat History lists the revisions of the selected variation, or of the selected node including its descendants and every usage of a shared component. With nothing selected, History lists the whole design line. New design-line revisions record the node they belong to. Older revisions are matched to nodes by the files they changed. Restoring from a node copies that node's in-scope files from the chosen revision and leaves other files as they are. Restoring with nothing selected, or from a variation, still restores that whole snapshot.
+- **Reason:** Chat is scoped to the selection, and a designer who selects a node expects that node's history rather than the same design-line list on every node.
+- **Alternatives:** Keep showing the full design-line list whenever a node is selected; restore the whole design from a node-scoped list; keep untagged revisions on every node's History.
+- **Consequences:** A parent shows its children's revisions. Started, outside changes, Commit, and unmatched older revisions appear only when nothing is selected. Shared styles and other unmapped files stay on the current design during a node restore. Undo after a scoped restore still returns the design line to the state before the restore. This supersedes DEC_043.

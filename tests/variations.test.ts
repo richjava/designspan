@@ -28,7 +28,7 @@ describe("variations", () => {
   const show = (commit: string, file: string) => git("show", `${commit}:${file}`);
   const start = () => new VariationService({ repo, store, root, architecture: () => model });
   const edit = (target: string, file: string, text: string, summary = `Edit ${file}`) => {
-    write(service.openEdit(target, "card"), file, text);
+    write(service.openEdit(target, target === DESIGN ? (file === "icon.tsx" ? "icon" : "card") : "card"), file, text);
     return service.finishEdit(target, summary, "req-1");
   };
   const explore = (...names: string[]) => {
@@ -128,6 +128,59 @@ describe("variations", () => {
     expect(service.line.current).toBe(first);
     service.undo();
     expect(show(service.line.current, "icon.tsx")).toBe("later");
+  });
+
+  it("scopes node history to that node and its descendants", () => {
+    edit(DESIGN, "card.tsx", "first\n", "First card");
+    edit(DESIGN, "icon.tsx", "later\n", "Later icon");
+    const card = service.revisionHistory("card");
+    expect(card.revisions.map((revision) => revision.summary)).toEqual(["Later icon", "First card"]);
+    expect(card.revisions.find((revision) => revision.current)?.summary).toBe("Later icon");
+    expect(service.revisionHistory("icon").revisions.map((revision) => revision.summary)).toEqual(["Later icon"]);
+    expect(service.revisionHistory("app").revisions.map((revision) => revision.summary)).toEqual(["Later icon", "First card"]);
+    expect(service.revisionHistory(null).revisions.map((revision) => revision.summary)).toEqual(["Later icon", "First card", "Started"]);
+  });
+
+  it("restores the selected node and its descendants, and leaves other files unchanged", () => {
+    const first = edit(DESIGN, "card.tsx", "first\n", "First card").commit;
+    const firstId = service.line.revisionId!;
+    edit(DESIGN, "card.tsx", "second\n", "Second card");
+    edit(DESIGN, "icon.tsx", "later\n", "Later icon");
+    write(service.openEdit(DESIGN), "other.tsx", "changed\n");
+    service.finishEdit(DESIGN, "Other file");
+    expect(service.restoreRevision("card", firstId)).toBe("First card");
+    expect(show(service.line.current, "card.tsx")).toBe("first");
+    expect(show(service.line.current, "icon.tsx")).toBe("icon");
+    expect(show(service.line.current, "other.tsx")).toBe("changed");
+    expect(service.revisions().at(-1)!.summary).toBe("Restored: First card");
+    expect(service.revisions().at(-1)!.nodeId).toBe("card");
+    expect(service.line.current).not.toBe(first);
+    service.undo();
+    expect(show(service.line.current, "card.tsx")).toBe("second");
+    expect(show(service.line.current, "icon.tsx")).toBe("later");
+    expect(show(service.line.current, "other.tsx")).toBe("changed");
+  });
+
+  it("matches untagged revisions to nodes by the files they changed", () => {
+    write(service.openEdit(DESIGN), "card.tsx", "untagged card\n");
+    service.finishEdit(DESIGN, "Untagged card");
+    expect(service.revisions().at(-1)!.nodeId).toBeNull();
+    expect(service.revisionHistory("card").revisions.map((revision) => revision.summary)).toEqual(["Untagged card"]);
+    expect(service.revisionHistory("icon").revisions).toEqual([]);
+    write(service.openEdit(DESIGN), "globals.css", ":root { --accent: red; }\n");
+    service.finishEdit(DESIGN, "Untagged styles");
+    expect(service.revisionHistory("card").revisions.map((revision) => revision.summary)).toEqual(["Untagged card"]);
+    expect(service.revisionHistory(null).revisions.map((revision) => revision.summary)).toEqual(["Untagged styles", "Untagged card", "Started"]);
+  });
+
+  it("restores only icon files when icon is selected", () => {
+    edit(DESIGN, "icon.tsx", "first\n", "First icon");
+    const firstIcon = service.line.revisionId!;
+    edit(DESIGN, "icon.tsx", "later\n", "Later icon");
+    edit(DESIGN, "card.tsx", "second\n", "Second card");
+    expect(service.restoreRevision("icon", firstIcon)).toBe("First icon");
+    expect(show(service.line.current, "icon.tsx")).toBe("first");
+    expect(show(service.line.current, "card.tsx")).toBe("second");
   });
 
   it("archives a ready variation, keeps it after restart, and restores it", () => {

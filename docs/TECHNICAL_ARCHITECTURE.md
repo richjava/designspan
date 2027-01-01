@@ -110,7 +110,7 @@ Owns the design line, variations, revisions and their lifecycle. It is the only 
 
 - Each revision points to a Git commit.
 - Undo and redo move a pointer through the revision list and restore that commit's contents.
-- The history list names each revision by its request. Selecting one previews that commit. Restoring it creates a new revision with that content.
+- The history list names each revision by its request. With a node selected, the list is limited to that node, its descendants and shared usages. With nothing selected, it shows the design line. Selecting a revision previews that commit. Restoring from a node copies that node's in-scope files onto the current design. Restoring with nothing selected, or from a variation, creates a new revision with the whole snapshot.
 - Choosing a variation integrates its change set into the design line as one transaction, together with clearing the other variations, so a single undo reverses both.
 - Archiving a ready variation removes it from the canvas and keeps its workspace for later preview or restore. Archived variations survive a restart.
 - An edit is opened on a target, either the design line or a variation, and then finished or abandoned.

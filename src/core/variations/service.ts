@@ -4,6 +4,7 @@ import path from "node:path";
 import { finishApply, prepareApply, type ApplyIntent } from "../../git/apply";
 import type { Repo } from "../../git/repo";
 import { MOUNTED, prepareEditWorkspace, scopedGeneratedFiles } from "../../git/workspace";
+import { historyNodeIds, nodesForSourceFile } from "../architecture/shared";
 import type { ArchitectureModel } from "../architecture/types";
 import { gitLines } from "../platform";
 import type { DesignLine, Store } from "../state/store";
@@ -227,7 +228,7 @@ export class VariationService {
     }
   }
 
-  private record(target: string, commit: string, summary: string, extra: { requestId?: string; effects?: StatusChange[] } = {}) {
+  private record(target: string, commit: string, summary: string, extra: { requestId?: string; effects?: StatusChange[]; nodeId?: string | null } = {}) {
     const o = this.owner(target);
     const rid = this.store.addRevision(o.owner, commit, summary, { previous: o.revisionId, ...extra });
     this.setCurrent(target, rid);
@@ -338,7 +339,7 @@ export class VariationService {
     }
     this.edits.delete(target);
     return this.commitState(() => {
-      if (commit !== o.current) this.record(target, commit, summary, { requestId });
+      if (commit !== o.current) this.record(target, commit, summary, { requestId, nodeId: target === DESIGN ? edit.nodeId : null });
       if (o.variation) this.move(this.variation(target), "candidate");
       const variation = o.variation ? this.variation(target) : null;
       return {
@@ -396,7 +397,7 @@ export class VariationService {
         this.store.recordDecision(o.id, "cleared", o.current);
       }
       this.store.recordDecision(v.id, "integrated", commit);
-      this.record(DESIGN, commit, `Chose ${v.letter}: ${v.name}`, { effects });
+      this.record(DESIGN, commit, `Chose ${v.letter}: ${v.name}`, { effects, nodeId: v.nodeId });
     });
   }
 
@@ -431,14 +432,17 @@ export class VariationService {
     const target = this.historyTarget(id);
     const owner = target === DESIGN ? this.line.id : this.variation(target).id;
     const currentId = target === DESIGN ? this.line.revisionId! : this.variation(target).revisionId;
-    const revisions = this.store.revisions(owner).map((revision) => ({
+    const scope = target === DESIGN ? this.historyScope(id, nodeIds) : [];
+    const stored = this.store.revisions(owner).filter((revision) => !scope.length || this.revisionInScope(revision, scope));
+    const currentVisible = scope.length ? this.currentScopedRevision(stored, scope) : currentId;
+    const revisions = stored.map((revision) => ({
       id: revision.id,
       summary: revision.summary,
-      current: revision.id === currentId,
+      current: revision.id === currentVisible,
       abandoned: revision.abandoned,
     })).reverse();
     const listed = (status: VariationStatus) => target === DESIGN
-      ? this.variations().filter((v) => v.status === status && (!nodeIds.length || nodeIds.includes(v.nodeId))).map((v) => ({ id: v.id, letter: v.letter, name: v.name, capture: v.capture ?? undefined, revisionId: v.revisionId }))
+      ? this.variations().filter((v) => v.status === status && (!scope.length || scope.includes(v.nodeId))).map((v) => ({ id: v.id, letter: v.letter, name: v.name, capture: v.capture ?? undefined, revisionId: v.revisionId }))
       : [];
     return { target, revisions, discarded: listed("discarded"), archived: listed("archived") };
   }
@@ -450,6 +454,15 @@ export class VariationService {
     const owner = target === DESIGN ? this.line.id : this.variation(target).id;
     if (!revision || revision.owner !== owner) throw new CockpitError("not-found", "That revision is no longer available.");
     const current = this.owner(target);
+    const nodeId = target === DESIGN ? this.selectedNodeId(id) : null;
+    if (nodeId) {
+      const files = this.inScopeFiles(this.historyScope(nodeId));
+      const tree = this.repo.replaceFiles(this.repo.tree(current.current), revision.commit, files);
+      if (tree === this.repo.tree(current.current)) throw new CockpitError("nothing", "This design is already showing.");
+      const commit = this.repo.commitTree(tree, current.current, `Restored: ${revision.summary}`);
+      this.commitState(() => this.record(DESIGN, commit, `Restored: ${revision.summary}`, { nodeId }));
+      return revision.summary;
+    }
     if (revision.commit === current.current) throw new CockpitError("nothing", "This design is already showing.");
     this.commitState(() => this.record(target, revision.commit, `Restored: ${revision.summary}`));
     return revision.summary;
@@ -473,6 +486,62 @@ export class VariationService {
     } catch {
       return DESIGN;
     }
+  }
+
+  private selectedNodeId(id: string | null) {
+    if (!id || id.startsWith("variation:")) return null;
+    const model = this.options.architecture();
+    return model?.nodes[id] ? id : null;
+  }
+
+  private historyScope(id: string | null, nodeIds: string[] = []) {
+    const model = this.options.architecture();
+    const nodeId = this.selectedNodeId(id);
+    if (model && nodeId) return historyNodeIds(model, nodeId);
+    return nodeIds;
+  }
+
+  private revisionNodes(revision: Revision) {
+    if (revision.nodeId) return [revision.nodeId];
+    const model = this.options.architecture();
+    if (!model || revision.previous === null) return [];
+    const previous = this.store.revision(revision.previous);
+    if (!previous) return [];
+    const nodes = new Set<string>();
+    for (const file of this.repo.changedFiles(previous.commit, revision.commit)) {
+      for (const nodeId of nodesForSourceFile(model, this.appSource(file))) nodes.add(nodeId);
+    }
+    return [...nodes];
+  }
+
+  private revisionInScope(revision: Revision, scope: string[]) {
+    return this.revisionNodes(revision).some((nodeId) => scope.includes(nodeId));
+  }
+
+  private inScopeFiles(scope: string[]) {
+    const model = this.options.architecture();
+    if (!model) return [];
+    const files = new Set<string>();
+    for (const nodeId of scope) {
+      const file = model.nodes[nodeId]?.definition?.source.file;
+      if (file) files.add(this.repo.repoFile(file));
+    }
+    return [...files];
+  }
+
+  private filesMatch(from: string, to: string, files: string[]) {
+    if (!files.length) return from === to;
+    const changed = new Set(this.repo.changedFiles(from, to));
+    return files.every((file) => !changed.has(file));
+  }
+
+  private currentScopedRevision(revisions: Revision[], scope: string[]) {
+    const files = this.inScopeFiles(scope);
+    const visible = new Set(revisions.map((revision) => revision.id));
+    for (let revision = this.store.revision(this.line.revisionId!); revision; revision = revision.previous === null ? null : this.store.revision(revision.previous)) {
+      if (visible.has(revision.id) && this.filesMatch(revision.commit, this.line.current, files)) return revision.id;
+    }
+    return null;
   }
 
   private freeLetter(v: Variation) {

@@ -74,6 +74,7 @@ const MIGRATIONS = [
   `ALTER TABLE chat ADD COLUMN queue TEXT NOT NULL DEFAULT '[]';`,
   `ALTER TABLE explorations ADD COLUMN state TEXT NOT NULL DEFAULT 'default';
    ALTER TABLE variations ADD COLUMN state TEXT NOT NULL DEFAULT 'default';`,
+  `ALTER TABLE revisions ADD COLUMN node_id TEXT;`,
 ];
 
 export class Store {
@@ -130,12 +131,12 @@ export class Store {
     this.run("INSERT OR REPLACE INTO design_lines (id, source_branch, base, snapshot, current, revision_id) VALUES (?, ?, ?, ?, ?, ?)", line.id, line.sourceBranch, line.base, line.snapshot, line.current, line.revisionId ?? null);
   }
 
-  addRevision(owner: string, commit: string, summary: string, extra: { previous?: number | null; requestId?: string; effects?: StatusChange[]; boundary?: boolean } = {}) {
+  addRevision(owner: string, commit: string, summary: string, extra: { previous?: number | null; requestId?: string; effects?: StatusChange[]; boundary?: boolean; nodeId?: string | null } = {}) {
     const previous = extra.previous ?? null;
     if (previous !== null) this.run("UPDATE revisions SET abandoned = 1 WHERE owner = ? AND previous = ?", owner, previous);
     const res = this.run(
-      "INSERT INTO revisions (owner, commit_sha, summary, previous, request_id, effects, boundary) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      owner, commit, summary, previous, extra.requestId ?? null, JSON.stringify(extra.effects ?? []), extra.boundary ? 1 : 0,
+      "INSERT INTO revisions (owner, commit_sha, summary, previous, request_id, effects, boundary, node_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      owner, commit, summary, previous, extra.requestId ?? null, JSON.stringify(extra.effects ?? []), extra.boundary ? 1 : 0, extra.nodeId ?? null,
     );
     return Number(res.lastInsertRowid);
   }
@@ -247,7 +248,7 @@ export class Store {
 }
 
 function toRevision(r: Row): Revision {
-  return { id: r.id, owner: r.owner, commit: r.commit_sha, summary: r.summary, previous: r.previous, requestId: r.request_id, effects: JSON.parse(r.effects), boundary: !!r.boundary, abandoned: !!r.abandoned };
+  return { id: r.id, owner: r.owner, commit: r.commit_sha, summary: r.summary, previous: r.previous, requestId: r.request_id, effects: JSON.parse(r.effects), boundary: !!r.boundary, abandoned: !!r.abandoned, nodeId: r.node_id ?? null };
 }
 
 function toVariation(r: Row): Variation {

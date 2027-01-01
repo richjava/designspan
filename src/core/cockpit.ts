@@ -362,13 +362,8 @@ export class Cockpit {
       case "restore":
         v.restore(id);
         return {};
-      case "history": {
-        const selected = id ? this.model.nodes[id] : undefined;
-        const nodeIds = selected?.definition
-          ? Object.values(this.model.nodes).filter((node) => node.definition?.id === selected.definition!.id).map((node) => node.id)
-          : selected ? [selected.id] : [];
-        return v.revisionHistory(body.id ? id : null, nodeIds);
-      }
+      case "history":
+        return v.revisionHistory(body.id ? id : null);
       case "restore-revision":
         return { summary: v.restoreRevision(body.id ? id : null, Number(body.revision)) };
       case "preview-revision":

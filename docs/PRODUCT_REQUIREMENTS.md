@@ -603,6 +603,8 @@ The designer can undo and redo changes to a variation or the design line.
 
 - Undo is available from the interface and through chat.
 - Undoing restores the earlier implementation and refreshes its preview.
+- Chat shows revision history for the selected node, including its descendants and shared usages, for the selected variation, or for the whole design line when nothing is selected.
+- Restoring a revision from a node puts that node's files back and leaves other files as they are. Restoring with nothing selected, or from a variation, restores that whole snapshot.
 
 ### REQ_064 --- Edit the current design directly
 **Must · MVP · PP_002, PP_015**

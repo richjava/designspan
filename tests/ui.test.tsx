@@ -983,17 +983,25 @@ test("a node shows revision history that can be previewed and restored", async (
     const action = url.startsWith("/api/design/") ? url.slice(12) : null;
     const body = init.body ? JSON.parse(String(init.body)) : {};
     if (action) calls.push([action, body]);
-    const result = action === "history" ? {
+    const result = action === "history" ? (body.id === "card" ? {
+      target: "design",
+      revisions: [
+        { id: 2, summary: "Compact card", current: true, abandoned: false },
+        { id: 1, summary: "First card", current: false, abandoned: false },
+      ],
+      discarded: [{ id: "v9", letter: "A", name: "Quiet" }],
+      archived: [{ id: "v8", letter: "B", name: "Wide", revisionId: 4 }],
+    } : {
       target: "design",
       revisions: [
         { id: 2, summary: "Compact card", current: true, abandoned: false },
         { id: 1, summary: "Started", current: false, abandoned: false },
       ],
-      discarded: [{ id: "v9", letter: "A", name: "Quiet" }],
-      archived: [{ id: "v8", letter: "B", name: "Wide", revisionId: 4 }],
-    } : action === "preview-revision" ? { title: "Started", image: "bbbbbbbbbbbbbbbb.png" }
+      discarded: [],
+      archived: [],
+    }) : action === "preview-revision" ? { title: "First card", image: "bbbbbbbbbbbbbbbb.png" }
       : action === "preview-variation" ? { title: "B: Wide", image: "cccccccccccccc.png" }
-      : action === "restore-revision" ? { summary: "Started" }
+      : action === "restore-revision" ? { summary: "First card" }
       : action === "restore" ? {}
       : action === "discard" ? {}
       : undefined;
@@ -1009,20 +1017,23 @@ test("a node shows revision history that can be previewed and restored", async (
   const { App } = await import("../src/ui/app/App");
   render(<App />);
   await screen.findByRole("heading", { name: "demo" });
+  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["history", { id: null }]])));
   const card = document.querySelector('.react-flow__node[data-id="card"]');
   expect(card).toBeTruthy();
   fireEvent.click(card!);
+  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["history", { id: "card" }]])));
   const historyToggle = await screen.findByRole("button", { name: /History/ });
   expect(historyToggle.getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByText("Compact card")).toBeNull();
   fireEvent.click(historyToggle);
+  expect(screen.queryByText("Started")).toBeNull();
   expect(await screen.findByText("Compact card")).toBeTruthy();
   expect(screen.getByText("Current")).toBeTruthy();
   expect(screen.getByText("A: Quiet")).toBeTruthy();
   expect(screen.getByText("Archived variations")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Preview Started" }));
+  fireEvent.click(screen.getByRole("button", { name: "Preview First card" }));
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["preview-revision", { id: "card", revision: 1 }]])));
-  expect(await screen.findByRole("dialog", { name: "Started" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "First card" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
   fireEvent.click(screen.getAllByRole("button", { name: "Restore" })[0]!);
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["restore-revision", { id: "card", revision: 1 }]])));

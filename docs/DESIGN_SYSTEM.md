@@ -128,7 +128,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 | `Collapsible` | A one-line disclosure with a count, used for past explorations and history. Open panels scroll inside a shared area at most 16rem tall |
 | `OverflowLine` | Keeps a block of content on one line. When the content would wrap, it starts collapsed and a chevron expands it. The open list scrolls at most 16rem tall |
 | `DecisionHistory` | Past explorations on the selected node, including other usages of a shared component, with outcome, report and capture. Starts collapsed |
-| `RevisionHistory` | Revisions of the selected node or variation, with preview and restore, archived variations that can be previewed, restored or discarded, and discarded variations that can still be restored. Starts collapsed, including archived and discarded variations |
+| `RevisionHistory` | Revisions of the selected node or variation, or of the design line when nothing is selected, with preview and restore, archived variations that can be previewed, restored or discarded, and discarded variations that can still be restored. A node's list includes its descendants and shared usages. Starts collapsed, including archived and discarded variations |
 | `PreviewOverlay` | The enlarged preview, with isolated, parent and page context, a Capture / Live switch, and Desktop, Tablet and Mobile viewports. The viewport size is shown |
 | `CompareOverlay` | Side-by-side previews of two or more selected cards, with the same context and viewport |
 | `ApplyDialog` | Questions and problems that come up while committing |
