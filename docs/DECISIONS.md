@@ -243,7 +243,7 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** The enlarged preview can switch from the capture to a live preview. The live preview loads the same page or harnessed component route, at the same commit, from the render workspace's dev server. Comparison stays on captures.
 - **Reason:** A still image is enough to scan the tree. Judging a design needs the running implementation, including clicks and in-page state.
 - **Alternatives:** Replacing every capture with a live iframe; a separate live-preview window.
-- **Consequences:** Opening Live starts or reuses the matching render server. A variation live preview holds that render workspace until Live is closed.
+- **Consequences:** Opening Live starts or reuses the matching render server. A variation live preview holds that render workspace until Live is closed. Embedding goes through the live preview proxy in DEC_077.
 
 ## DEC_027 --- Shared component usages
 
@@ -694,3 +694,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Chat is scoped to the selection, and a designer who selects a node expects that node's history rather than the same design-line list on every node.
 - **Alternatives:** Keep showing the full design-line list whenever a node is selected; restore the whole design from a node-scoped list; keep untagged revisions on every node's History.
 - **Consequences:** A parent shows its children's revisions. Started, outside changes, Commit, and unmatched older revisions appear only when nothing is selected. Shared styles and other unmapped files stay on the current design during a node restore. Undo after a scoped restore still returns the design line to the state before the restore. This supersedes DEC_043.
+
+## DEC_077 --- Live previews go through a local proxy
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** A live preview loads through a cockpit proxy on `127.0.0.1`, not by pointing the iframe at the render workspace's Next.js port. The proxy forwards the same page or harness route, including the dev-server websocket, and removes `X-Frame-Options`, `frame-ancestors`, HSTS and `upgrade-insecure-requests` from the response. Captures still load the Next.js server directly.
+- **Reason:** Many apps forbid framing and upgrade insecure requests. Chrome then shows "refused to connect" in the Live iframe even though the render server is running. The host app's own port is a different process and may not match the design-line or variation commit.
+- **Alternatives:** Ask every host app to allow framing; iframe the designer's running `next dev` server; open Live in a separate window.
+- **Consequences:** Live uses a second local port chosen at runtime. The host project and its security headers stay unchanged. DEC_026 still holds: Live uses the render workspace at the same commit as the capture.

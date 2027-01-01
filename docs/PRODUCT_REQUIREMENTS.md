@@ -188,6 +188,7 @@ A node or variation can be viewed in its parent and page context.
 The designer can open a running, interactive preview of a node or variation.
 
 - The live preview uses the same implementation version as the capture.
+- The live preview can be shown when the host app forbids framing.
 
 ### REQ_018 --- Preview at different viewport sizes
 **Should · S3 · PP_004, PP_007**

@@ -10,6 +10,7 @@ import { ensureGeneratedHarnesses, harnessFor } from "./harness";
 import type { Fidelity, LivePreview, PreviewState } from "./types";
 import { DEFAULT_VIEWPORT, viewportKey, type ViewportSize } from "./viewport";
 import { applyPreviewState } from "./apply-state";
+import { startLiveProxy } from "./live-proxy";
 import { isClipCaptureError, measureComponentPreview } from "./measure";
 import { settlePreview } from "./settle";
 import { parseNodeState, type NodeState } from "../variations/states";
@@ -46,6 +47,7 @@ export class PreviewService {
   private queue: string[] = [];
   private running = false;
   private server?: DevServer;
+  private liveProxy?: DevServer;
   private browser?: Browser;
   private model!: ArchitectureModel;
   private revision = "";
@@ -328,16 +330,20 @@ export class PreviewService {
         this.setupError = error as Error;
         throw error;
       });
-      const url = server.url + target;
+      const pageUrl = server.url + target;
+      const liveUrl = async () => {
+        this.liveProxy ??= await startLiveProxy(server.url);
+        return this.liveProxy.url + target;
+      };
       for (let i = 0; i < 20; i++) {
-        const res = await fetch(url);
+        const res = await fetch(pageUrl);
         const body = await res.text();
         if (node.type === "component") {
           if (res.status >= 400 || !body.includes("data-cockpit-preview")) return fail("This component needs a preview harness.");
-          if (body.includes(`data-cockpit-revision="${revision}"`) || body.includes(`data-cockpit-revision=${revision}`)) return { url, revision };
+          if (body.includes(`data-cockpit-revision="${revision}"`) || body.includes(`data-cockpit-revision=${revision}`)) return { url: await liveUrl(), revision };
         } else if (res.status < 400) {
           const marker = await fetch(server.url + this.options.adapter.previewPath("revision"));
-          if ((await marker.text()) === revision) return { url, revision };
+          if ((await marker.text()) === revision) return { url: await liveUrl(), revision };
         } else return fail(`The page returned status ${res.status}.`);
         await new Promise((r) => setTimeout(r, 150));
       }
@@ -442,6 +448,7 @@ export class PreviewService {
 
   async close() {
     this.closed = true;
+    this.liveProxy?.stop();
     this.server?.stop();
     await this.browser?.close().catch(() => {});
   }

@@ -124,7 +124,7 @@ Double-clicking a card, or pressing Space, opens a large preview over the canvas
 - Arrow keys step through the variations of the same node.
 - Escape returns to the canvas.
 - A switch moves between isolated, parent and page context. Switching context keeps the selected scope.
-- A Capture / Live switch opens a running, interactive preview of the same implementation. Live uses the same context as the capture.
+- A Capture / Live switch opens a running, interactive preview of the same implementation. Live uses the same context as the capture. Live shows the current design-line or variation render.
 - The viewport size can be changed among Desktop, Tablet and Mobile. The size is shown with the preview.
 - When a variation was created for a secondary state, the enlarged preview shows that state with the capture.
 
