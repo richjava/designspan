@@ -20,6 +20,7 @@ export type CardData = {
   related: boolean;
   onToggle: (id: string) => void;
   onToggleVariations: (id: string) => void;
+  onOpen: (id: string) => void;
   onRetry: (id: string) => Promise<void>;
   onFix?: (id: string) => Promise<void>;
 };
@@ -28,11 +29,11 @@ export type CardNode = Node<CardData, "card">;
 const icons = { application: AppWindow, page: File, layout: LayoutTemplate, component: Box, element: Box };
 
 export function NodeCard({ data, selected }: NodeProps<CardNode>) {
-  const { node, path, preview, expanded, variations, hiddenVariations, variationsOpen, building, related, onToggle, onToggleVariations, onRetry, onFix } = data;
+  const { node, path, preview, expanded, variations, hiddenVariations, variationsOpen, building, related, onToggle, onToggleVariations, onOpen, onRetry, onFix } = data;
   const Icon = icons[node.type];
   const isRoot = node.type === "application";
   return (
-    <div className="relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: isRoot ? ROOT_HEIGHT : CARD_HEIGHT }}>
+    <div className="group relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: isRoot ? ROOT_HEIGHT : CARD_HEIGHT }}>
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <Handle type="source" position={Position.Right} isConnectable={false} />
       <Handle id="branch" type="source" position={Position.Bottom} isConnectable={false} style={{ left: 16 }} />
@@ -65,9 +66,20 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
           <div className="flex size-full items-center px-3 text-caption text-text-muted">Whole application</div>
         </BuildingEffect>
       ) : (
-        <BuildingEffect building={building} selected={selected} related={related} sketch={building && !preview?.image}>
-          <PreviewImage id={node.id} name={path} preview={preview} fit={node.type === "component" ? "scale" : "contain"} onRetry={onRetry} onFix={onFix} />
-        </BuildingEffect>
+        <div className="relative flex min-h-0 flex-1">
+          <BuildingEffect building={building} selected={selected} related={related} sketch={building && !preview?.image}>
+            <PreviewImage id={node.id} name={path} preview={preview} fit={node.type === "component" ? "scale" : "contain"} onRetry={onRetry} onFix={onFix} />
+          </BuildingEffect>
+          <Button
+            variant="secondary"
+            size="pill"
+            className={clsx("nodrag absolute top-1.5 right-1.5 z-10", selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+            onClick={(e) => { e.stopPropagation(); onOpen(node.id); }}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            Enlarge <span className="sr-only">{path}</span>
+          </Button>
+        </div>
       )}
       {!isRoot && node.children.length > 0 && (
         <Button

@@ -3,7 +3,8 @@ import type { ArchitectureModel } from "../../core/architecture/types";
 import type { PreviewState } from "../../core/previews/types";
 import { DEFAULT_VIEWPORT, VIEWPORTS, viewportById, viewportId, type ViewportId, type ViewportSize } from "../../core/previews/viewport";
 import type { Previews } from "../app/previews";
-import { Dialog, SegmentedControl } from "../design-system";
+import { SegmentedControl } from "../design-system";
+import { CanvasOverlay } from "./CanvasOverlay";
 import { PreviewImage } from "./PreviewImage";
 import { PreviewViewport, ViewportSizeLabel } from "./PreviewViewport";
 
@@ -36,11 +37,10 @@ export function CompareOverlay({ items, model, context, viewport, previews, onCo
   const open = !!items && items.length >= 2;
   const contexts = items ? sharedContexts(model, items) : [];
   const active = contexts.includes(context) ? context : "isolated";
+  if (!open || !items) return null;
   return (
-    <Dialog open={open} onClose={onClose} title="Compare" wide>
-      {open && items && (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
+    <CanvasOverlay title="Compare" onClose={onClose}>
+      <div className="flex flex-wrap items-center gap-3">
             {contexts.length > 1 && (
               <SegmentedControl
                 label="Preview context"
@@ -79,8 +79,6 @@ export function CompareOverlay({ items, model, context, viewport, previews, onCo
               );
             })}
           </div>
-        </>
-      )}
-    </Dialog>
+    </CanvasOverlay>
   );
 }

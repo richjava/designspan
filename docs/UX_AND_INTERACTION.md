@@ -80,6 +80,7 @@ A node card shows:
 
 - The node's name.
 - Its preview, showing the whole capture inside the card. Page, layout and component cards use the same desktop viewport. A component capture is cropped to the visible component.
+- An **Enlarge** control on the selected card, and when the pointer is over the card.
 - A count of variations, when there are any.
 - A quiet indicator when the preview is partial, stale or unavailable.
 - An **Uncertain** indicator when discovery could not confirm the relationship.
@@ -118,9 +119,11 @@ Variations are stacked below their node, visually distinct from child components
 
 *REQ_016, REQ_017, REQ_018, REQ_024*
 
-Double-clicking a card, or pressing Space, opens a large preview over the canvas.
+**Enlarge**, double-clicking a card, or pressing Space opens a large preview over the canvas, between Navigator and Chat.
 
 - The selection and chat scope stay the same.
+- Navigator and Chat stay available, so the designer can change scope or ask for a change while inspecting.
+- Choosing another node in Navigator or on the canvas updates the enlarged preview.
 - Arrow keys step through the variations of the same node.
 - Escape returns to the canvas.
 - A switch moves between isolated, parent and page context. Switching context keeps the selected scope.
@@ -132,7 +135,7 @@ Double-clicking a card, or pressing Space, opens a large preview over the canvas
 
 *REQ_025*
 
-The designer selects two or more cards and chooses **Compare**. The previews appear side by side at the same scale. A context switch and a viewport switch apply to every compared preview.
+The designer selects two or more cards and chooses **Compare**. The previews appear side by side over the canvas, between Navigator and Chat, at the same scale. A context switch and a viewport switch apply to every compared preview. Escape returns to the canvas.
 
 ## 6. The outline
 
@@ -255,7 +258,7 @@ The exact visual design will be refined during prototyping.
 
 ### 8.2 Card actions
 
-Hovering over or selecting a variation card reveals **Choose**, **Duplicate**, **Archive** and **Discard**. **Choose** is a regular button that hugs its label.
+Hovering over or selecting a variation card reveals **Choose**, **Enlarge**, **Duplicate**, **Archive** and **Discard**. **Choose** is a regular button that hugs its label.
 
 **Duplicate** creates a copy of the variation beside the original and selects the copy, ready for the next request.
 

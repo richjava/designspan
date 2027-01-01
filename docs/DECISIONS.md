@@ -675,7 +675,7 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** Canvas zoom can go from 0.1× to 6×. Fit to view still stops at 1× so the tree is shown at card size or smaller.
 - **Reason:** Cards are 240px wide and show a 1280px capture, so the previous 2× limit still left the preview too small to inspect on the canvas.
 - **Alternatives:** Keep the 2× limit and rely only on the enlarged preview; raise the limit without a cap.
-- **Consequences:** Pinch and the zoom controls can bring a card close enough to read the capture. Double-click still opens the enlarged preview.
+- **Consequences:** Pinch and the zoom controls can bring a card close enough to read the capture. Enlarge, double-click and Space still open the enlarged preview.
 
 ## DEC_075 --- The source-branch action is labelled Commit
 
@@ -703,3 +703,12 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Many apps forbid framing and upgrade insecure requests. Chrome then shows "refused to connect" in the Live iframe even though the render server is running. The host app's own port is a different process and may not match the design-line or variation commit.
 - **Alternatives:** Ask every host app to allow framing; iframe the designer's running `next dev` server; open Live in a separate window.
 - **Consequences:** Live uses a second local port chosen at runtime. The host project and its security headers stay unchanged. DEC_026 still holds: Live uses the render workspace at the same commit as the capture.
+
+## DEC_078 --- Enlarged preview stays between the sidebars
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** The enlarged preview and comparison open over the canvas, between Navigator and Chat. A selected card shows **Enlarge**. Double-click and Space still open the preview. Choosing another node updates the open preview. Escape closes it.
+- **Reason:** Double-click is easy to miss, and a window-sized dialog hid chat at the moment the designer most wants to comment on the preview.
+- **Alternatives:** Keep the full-window dialog and only add a hint; open the preview on every selection; hide the canvas entirely while inspecting.
+- **Consequences:** Chat and Navigator remain usable during inspection. Compare uses the same canvas placement. Canvas zoom remains available after the preview is closed.

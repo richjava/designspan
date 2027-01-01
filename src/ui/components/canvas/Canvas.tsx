@@ -108,7 +108,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
     handles: variationHandles,
     selected: p.id === selected || picked.has(p.id),
     ariaLabel: cardName(model, p.id, p.variation, previews[p.id]),
-    data: { variation: p.variation, preview: previews[p.id], fit: model.nodes[p.variation.nodeId]?.type === "component" ? "scale" : "contain", actions, onRetry },
+    data: { variation: p.variation, preview: previews[p.id], fit: model.nodes[p.variation.nodeId]?.type === "component" ? "scale" : "contain", actions, onOpen, onRetry },
   } : {
     id: p.id,
     type: "card",
@@ -119,7 +119,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
     handles: handles(cardHeight(model, p.id)),
     selected: p.id === selected || picked.has(p.id),
     ariaLabel: cardName(model, p.id, undefined, previews[p.id]),
-    data: { node: model.nodes[p.id]!, path: usagePath(model, p.id) || model.nodes[p.id]!.name, preview: previews[p.id], expanded: expanded.has(p.id), variations: counts.own[p.id] ?? 0, hiddenVariations: expanded.has(p.id) || p.id === model.rootId ? 0 : (counts.inside[p.id] ?? 0), variationsOpen: !collapsedVariations.has(p.id), building: editing.includes(p.id), related: related.has(p.id), onToggle, onToggleVariations, onRetry, onFix },
+    data: { node: model.nodes[p.id]!, path: usagePath(model, p.id) || model.nodes[p.id]!.name, preview: previews[p.id], expanded: expanded.has(p.id), variations: counts.own[p.id] ?? 0, hiddenVariations: expanded.has(p.id) || p.id === model.rootId ? 0 : (counts.inside[p.id] ?? 0), variationsOpen: !collapsedVariations.has(p.id), building: editing.includes(p.id), related: related.has(p.id), onToggle, onToggleVariations, onOpen, onRetry, onFix },
   });
   const building = new Set([...editing, ...variations.filter((v) => v.status === "building").map((v) => variationKey(v.id))]);
   const edges: Edge[] = placed

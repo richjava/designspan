@@ -1,6 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import clsx from "clsx";
-import { Archive, Check, Copy, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, Check, Copy, Maximize2, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import type { PreviewState } from "../../../core/previews/types";
 import type { VariationView } from "../../../core/variations/types";
 import { nodeStateLabel } from "../../../core/variations/states";
@@ -22,6 +22,7 @@ export type VariationData = {
   preview?: PreviewState;
   fit: "contain" | "scale";
   actions: VariationActions;
+  onOpen: (id: string) => void;
   onRetry: (id: string) => Promise<void>;
 };
 export type VariationNode = Node<VariationData, "variation">;
@@ -29,7 +30,7 @@ export type VariationNode = Node<VariationData, "variation">;
 export const variationLabel = (v: VariationView) => `${v.letter}: ${v.name}`;
 
 export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) {
-  const { variation: v, preview, fit, actions, onRetry } = data;
+  const { variation: v, preview, fit, actions, onOpen, onRetry } = data;
   const label = variationLabel(v);
   const ready = v.status === "candidate";
   const stop = (run: (id: string) => Promise<void>) => (e: { stopPropagation(): void }) => {
@@ -80,6 +81,7 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
         <Button variant="primary" disabled={!ready} onClick={stop(actions.choose)}>
           <Check aria-hidden="true" /> Choose <span className="sr-only">{label}</span>
         </Button>
+        <IconButton label={`Enlarge ${label}`} disabled={v.status === "failed"} onClick={(e) => { e.stopPropagation(); onOpen(id); }}><Maximize2 aria-hidden="true" /></IconButton>
         <IconButton label={`Duplicate ${label}`} disabled={!ready} onClick={stop(actions.duplicate)}><Copy aria-hidden="true" /></IconButton>
         <IconButton label={`Archive ${label}`} disabled={!ready} onClick={stop(actions.archive)}><Archive aria-hidden="true" /></IconButton>
         <IconButton label={`Discard ${label}`} disabled={v.status === "building"} onClick={stop(actions.discard)}><Trash2 aria-hidden="true" /></IconButton>

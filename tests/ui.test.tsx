@@ -71,10 +71,10 @@ test("the cockpit shell exposes named controls and selects nodes", async () => {
   expect(document.querySelector('.react-flow__node.selected')?.getAttribute("data-id")).toBe("page:/");
 
   fireEvent.keyDown(document.body, { key: " " });
-  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Home" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Home" })).toBeNull());
 
   fireEvent.keyDown(document.body, { key: "Enter" });
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Design request" }));
@@ -305,14 +305,14 @@ test("enlarged previews can switch context and keep the selection", async () => 
   const restored = document.querySelector('.react-flow__node[data-id="card"]')!;
   fireEvent.click(restored);
   fireEvent.keyDown(document.body, { key: " " });
-  expect(await screen.findByRole("dialog", { name: "StatCard" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "StatCard" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "StatCard" })).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Page" }));
   await waitFor(() => expect(calls).toContainEqual({ ids: ["card"], context: "page", viewport: "desktop" }));
   expect(screen.getByRole("button", { name: "StatCard" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Home" })).toBeTruthy();
-  const dialog = screen.getByRole("dialog", { name: "StatCard" });
-  await waitFor(() => expect(dialog.querySelector('img[alt="Preview of StatCard"]')?.getAttribute("src")).toContain("bbbbbbbbbbbbbbbb.png"));
+  const region = screen.getByRole("region", { name: "StatCard" });
+  await waitFor(() => expect(region.querySelector('img[alt="Preview of StatCard"]')?.getAttribute("src")).toContain("bbbbbbbbbbbbbbbb.png"));
   cleanup();
 });
 
@@ -346,12 +346,12 @@ test("enlarged previews can switch viewport size", async () => {
   await screen.findByRole("heading", { name: "demo" });
   fireEvent.click(await screen.findByRole("treeitem", { name: "Home" }));
   fireEvent.keyDown(document.body, { key: " " });
-  const dialog = await screen.findByRole("dialog", { name: "Home" });
+  const region = await screen.findByRole("region", { name: "Home" });
   expect(screen.getByText("Viewport 1280 × 800")).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Mobile" }));
   await waitFor(() => expect(calls).toContainEqual({ ids: ["page:/"], context: "isolated", viewport: "mobile" }));
   expect(screen.getByText("Viewport 390 × 844")).toBeTruthy();
-  await waitFor(() => expect(dialog.querySelector('img[alt="Preview of Home"]')?.getAttribute("src")).toContain("bbbbbbbbbbbbbbbb.png"));
+  await waitFor(() => expect(region.querySelector('img[alt="Preview of Home"]')?.getAttribute("src")).toContain("bbbbbbbbbbbbbbbb.png"));
   cleanup();
 });
 
@@ -385,12 +385,48 @@ test("enlarged previews can switch to a live preview", async () => {
   await screen.findByRole("heading", { name: "demo" });
   fireEvent.click(await screen.findByRole("treeitem", { name: "Home" }));
   fireEvent.keyDown(document.body, { key: " " });
-  const dialog = await screen.findByRole("dialog", { name: "Home" });
+  const region = await screen.findByRole("region", { name: "Home" });
   fireEvent.click(screen.getByRole("radio", { name: "Live" }));
   await waitFor(() => expect(calls).toContainEqual({ id: "page:/", context: "isolated" }));
-  await waitFor(() => expect(dialog.querySelector('iframe[title="Live preview of Home"]')?.getAttribute("src")).toBe("http://127.0.0.1:3999/"));
+  await waitFor(() => expect(region.querySelector('iframe[title="Live preview of Home"]')?.getAttribute("src")).toBe("http://127.0.0.1:3999/"));
   fireEvent.click(screen.getByRole("radio", { name: "Capture" }));
-  await waitFor(() => expect(dialog.querySelector("iframe")).toBeNull());
+  await waitFor(() => expect(region.querySelector("iframe")).toBeNull());
+  cleanup();
+});
+
+test("enlarge opens the preview between the sidebars", async () => {
+  cleanup();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/", "page:/settings"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+      "page:/settings": { id: "page:/settings", type: "page", name: "Settings", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    previews: [
+      { nodeId: "page:/", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "r" },
+      { nodeId: "page:/settings", status: "ready", image: "bbbbbbbbbbbbbbbb.png", revision: "r" },
+    ],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(await screen.findByRole("treeitem", { name: "Home" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Enlarge Home" }));
+  expect(await screen.findByRole("region", { name: "Home" })).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Design request" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Navigator" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("treeitem", { name: "Settings" }));
+  expect(await screen.findByRole("region", { name: "Settings" })).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Settings" })).toBeNull());
   cleanup();
 });
 
@@ -449,12 +485,12 @@ test("two selected cards can be compared side by side", async () => {
   fireEvent.click(home!);
   fireEvent.click(card!, { shiftKey: true });
   fireEvent.click(await screen.findByRole("button", { name: "Compare" }));
-  const dialog = await screen.findByRole("dialog", { name: "Compare" });
-  expect(dialog).toBeTruthy();
-  expect(dialog.querySelector('img[alt="Preview of Home"]')).toBeTruthy();
-  expect(dialog.querySelector('img[alt="Preview of StatCard"]')).toBeTruthy();
+  const region = await screen.findByRole("region", { name: "Compare" });
+  expect(region).toBeTruthy();
+  expect(region.querySelector('img[alt="Preview of Home"]')).toBeTruthy();
+  expect(region.querySelector('img[alt="Preview of StatCard"]')).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Compare" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Compare" })).toBeNull());
   fireEvent.click(screen.getByRole("treeitem", { name: "Home" }));
   expect(screen.queryByRole("button", { name: "Compare" })).toBeNull();
   cleanup();
@@ -734,8 +770,8 @@ test("a node shows decision history for past explorations", async () => {
   expect(screen.getByText("Chose B: Wide")).toBeTruthy();
   expect(screen.getByText("Wide cards.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Preview of B: Wide" }));
-  const dialog = await screen.findByRole("dialog", { name: "B: Wide" });
-  expect(dialog.querySelector('img[alt="Preview of B: Wide"]')).toBeTruthy();
+  const region = await screen.findByRole("region", { name: "B: Wide" });
+  expect(region.querySelector('img[alt="Preview of B: Wide"]')).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "Live" })).toBeNull();
   cleanup();
 });
@@ -861,9 +897,9 @@ test("the cockpit can be operated with the keyboard and named for assistive tech
 
   fireEvent.click(document.querySelector('.react-flow__node[data-id="page:/settings"]')!);
   fireEvent.keyDown(document.body, { key: " " });
-  expect(await screen.findByRole("dialog", { name: "Settings" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "Settings" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Settings" })).toBeNull());
   await waitFor(() => expect(document.activeElement?.getAttribute("data-id")).toBe("page:/settings"));
   cleanup();
 });
@@ -906,7 +942,7 @@ test("keyboard shortcuts are listed from the top bar and the ? key", async () =>
   fireEvent.keyDown(home, { key: "?" });
   expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: " " });
-  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Home" })).toBeNull();
   fireEvent.keyDown(document.body, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(home));
@@ -1033,13 +1069,13 @@ test("a node shows revision history that can be previewed and restored", async (
   expect(screen.getByText("Archived variations")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Preview First card" }));
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["preview-revision", { id: "card", revision: 1 }]])));
-  expect(await screen.findByRole("dialog", { name: "First card" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "First card" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
   fireEvent.click(screen.getAllByRole("button", { name: "Restore" })[0]!);
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["restore-revision", { id: "card", revision: 1 }]])));
   fireEvent.click(screen.getByRole("button", { name: "Preview B: Wide" }));
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["preview-variation", { id: "v8" }]])));
-  expect(await screen.findByRole("dialog", { name: "B: Wide" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "B: Wide" })).toBeTruthy();
   fireEvent.keyDown(document.body, { key: "Escape" });
   fireEvent.click(screen.getByRole("button", { name: "Restore B: Wide" }));
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["restore", { id: "v8" }]])));

@@ -250,6 +250,7 @@ A compact outline mirrors the visual tree.
 The designer can enlarge a node or variation preview for closer inspection.
 
 - Enlarging does not change the selected scope.
+- The enlarged preview leaves Navigator and Chat available.
 
 ### REQ_025 --- Compare variations side by side
 **Should · S2 · PP_005**

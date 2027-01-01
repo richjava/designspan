@@ -4,7 +4,8 @@ import type { ArchitectureModel } from "../../core/architecture/types";
 import type { LivePreview, PreviewState } from "../../core/previews/types";
 import { DEFAULT_VIEWPORT, VIEWPORTS, viewportById, viewportId, type ViewportId, type ViewportSize } from "../../core/previews/viewport";
 import { api } from "../app/api";
-import { Badge, Button, Dialog, SegmentedControl } from "../design-system";
+import { Badge, Button, SegmentedControl } from "../design-system";
+import { CanvasOverlay } from "./CanvasOverlay";
 import { PreviewImage } from "./PreviewImage";
 import { PreviewViewport, ViewportSizeLabel } from "./PreviewViewport";
 
@@ -67,11 +68,11 @@ export function PreviewOverlay({ id, nodeId, title, model, context, viewport, pr
     onClose();
   };
 
+  if (!id) return null;
+
   return (
-    <Dialog open={!!id} onClose={close} title={title} wide>
-      {id && (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
+    <CanvasOverlay title={title} onClose={close}>
+      <div className="flex flex-wrap items-center gap-3">
             {!captureOnly && contexts.length > 1 && (
               <SegmentedControl
                 label="Preview context"
@@ -131,8 +132,6 @@ export function PreviewOverlay({ id, nodeId, title, model, context, viewport, pr
               )}
             </PreviewViewport>
           </div>
-        </>
-      )}
-    </Dialog>
+    </CanvasOverlay>
   );
 }

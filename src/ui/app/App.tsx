@@ -351,7 +351,7 @@ export function App() {
         select(selected, true);
         return;
       }
-      if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !open && !target.closest("button, a, [role=button], [role=treeitem]")) {
+      if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !target.closest("button, a, [role=button], [role=treeitem]")) {
         const collapsed = document.getElementById("chat-panel")?.hasAttribute("data-collapsed") || panels.isCollapsed("chat-panel");
         if (collapsed) {
           panels.expand("chat-panel");
@@ -367,16 +367,26 @@ export function App() {
         }
         return;
       }
-      if (comparing && e.key === "Escape") {
+      if (e.key === "Escape" && (comparing || open || historyCapture) && !target.closest("input, textarea, [contenteditable=true]")) {
+        e.preventDefault();
+        const restore = open ?? selected;
+        setOpen(null);
+        setHistoryCapture(null);
+        setPreviewContext("isolated");
+        setPreviewViewport(DEFAULT_VIEWPORT);
         setComparing(false);
+        setCompareViewport(DEFAULT_VIEWPORT);
+        void api.stopLivePreview().catch(() => {});
+        focusCard(restore);
         return;
       }
-      if (open && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      if (open && (e.key === "ArrowLeft" || e.key === "ArrowRight") && target.closest("[data-canvas-overlay]")) {
         const base = findVariation(open)?.nodeId ?? open;
         const group = [base, ...variations.filter((v) => v.nodeId === base && (v.status !== "failed" || variationKey(v.id) === open)).map((v) => variationKey(v.id))];
         const next = group[group.indexOf(open) + (e.key === "ArrowRight" ? 1 : -1)];
         if (next) {
           e.preventDefault();
+          select(next);
           setOpen(next);
           request([next], previewContext, previewViewport);
         }
@@ -405,6 +415,16 @@ export function App() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   });
+
+  useEffect(() => {
+    if (!open || historyCapture || !selected || selected === open) return;
+    if (variations.find((v) => variationKey(v.id) === selected)?.status === "failed") {
+      setOpen(null);
+      return;
+    }
+    setOpen(selected);
+    request([selected], previewContext, previewViewport);
+  }, [selected]);
 
   useEffect(() => {
     if (!developer) return;
@@ -558,7 +578,7 @@ export function App() {
           </Panel>
           <PanelHandle label="Resize outline" />
           <Panel id="canvas-panel" defaultSize={56} minSize={30}>
-            <main id="canvas" tabIndex={-1} aria-label="Canvas" className="flex min-h-0 flex-1 flex-col">
+            <main id="canvas" tabIndex={-1} aria-label="Canvas" className="relative flex min-h-0 flex-1 flex-col">
             <Canvas
               project={name}
               model={model}
@@ -581,6 +601,7 @@ export function App() {
               onToggleVariations={toggleVariations}
               onOpen={(id) => {
                 if (findVariation(id)?.status === "failed") return;
+                select(id);
                 setPreviewContext("isolated");
                 setPreviewViewport(DEFAULT_VIEWPORT);
                 setOpen(id);
@@ -589,6 +610,58 @@ export function App() {
               onRetry={retry}
               onFix={chat?.available === false ? undefined : fixPreview}
             />
+      <PreviewOverlay
+        id={historyCapture ? "decision" : openTitle ? open : null}
+        nodeId={openNodeId}
+        title={historyCapture?.title ?? openTitle}
+        model={model}
+        context={previewContext}
+        viewport={previewViewport}
+        preview={historyCapture ? { nodeId: "decision", status: "ready", image: historyCapture.image, revision: "", viewport: DEFAULT_VIEWPORT } : open ? previews[previewKey(open, previewContext, previewViewport)] : undefined}
+        hint={[opened?.state && opened.state !== "default" ? nodeStateLabel(opened.state) : undefined, open && variations.some((v) => v.nodeId === (opened?.nodeId ?? open)) ? "Use ← and → to move between variations" : undefined].filter(Boolean).join(" · ") || undefined}
+        captureOnly={!!historyCapture}
+        onContext={(next) => {
+          setPreviewContext(next);
+          if (open) request([open], next, previewViewport);
+        }}
+        onViewport={(next) => {
+          setPreviewViewport(next);
+          if (open) request([open], previewContext, next);
+        }}
+        onClose={() => {
+          const restore = open;
+          setOpen(null);
+          setHistoryCapture(null);
+          setPreviewContext("isolated");
+          setPreviewViewport(DEFAULT_VIEWPORT);
+          void api.stopLivePreview().catch(() => {});
+          focusCard(restore ?? selected);
+        }}
+        onRetry={(id) => retry(id, previewContext, previewViewport)}
+        onFix={chat?.available === false ? undefined : fixPreview}
+      />
+      <CompareOverlay
+        items={compareItems}
+        model={model}
+        context={compareContext}
+        viewport={compareViewport}
+        previews={previews}
+        onContext={(next) => {
+          setCompareContext(next);
+          request([...picked], next, compareViewport);
+        }}
+        onViewport={(next) => {
+          setCompareViewport(next);
+          request([...picked], compareContext, next);
+        }}
+        onClose={() => {
+          setComparing(false);
+          setCompareViewport(DEFAULT_VIEWPORT);
+          focusCard(selected);
+        }}
+        onRetry={retry}
+        onFix={chat?.available === false ? undefined : fixPreview}
+      />
             </main>
           </Panel>
           <PanelHandle label="Resize chat" />
@@ -692,58 +765,6 @@ export function App() {
           onClose={() => setDeveloper(false)}
         />
       )}
-      <PreviewOverlay
-        id={historyCapture ? "decision" : openTitle ? open : null}
-        nodeId={openNodeId}
-        title={historyCapture?.title ?? openTitle}
-        model={model}
-        context={previewContext}
-        viewport={previewViewport}
-        preview={historyCapture ? { nodeId: "decision", status: "ready", image: historyCapture.image, revision: "", viewport: DEFAULT_VIEWPORT } : open ? previews[previewKey(open, previewContext, previewViewport)] : undefined}
-        hint={[opened?.state && opened.state !== "default" ? nodeStateLabel(opened.state) : undefined, open && variations.some((v) => v.nodeId === (opened?.nodeId ?? open)) ? "Use ← and → to move between variations" : undefined].filter(Boolean).join(" · ") || undefined}
-        captureOnly={!!historyCapture}
-        onContext={(next) => {
-          setPreviewContext(next);
-          if (open) request([open], next, previewViewport);
-        }}
-        onViewport={(next) => {
-          setPreviewViewport(next);
-          if (open) request([open], previewContext, next);
-        }}
-        onClose={() => {
-          const restore = open;
-          setOpen(null);
-          setHistoryCapture(null);
-          setPreviewContext("isolated");
-          setPreviewViewport(DEFAULT_VIEWPORT);
-          void api.stopLivePreview().catch(() => {});
-          focusCard(restore ?? selected);
-        }}
-        onRetry={(id) => retry(id, previewContext, previewViewport)}
-        onFix={chat?.available === false ? undefined : fixPreview}
-      />
-      <CompareOverlay
-        items={compareItems}
-        model={model}
-        context={compareContext}
-        viewport={compareViewport}
-        previews={previews}
-        onContext={(next) => {
-          setCompareContext(next);
-          request([...picked], next, compareViewport);
-        }}
-        onViewport={(next) => {
-          setCompareViewport(next);
-          request([...picked], compareContext, next);
-        }}
-        onClose={() => {
-          setComparing(false);
-          setCompareViewport(DEFAULT_VIEWPORT);
-          focusCard(selected);
-        }}
-        onRetry={retry}
-        onFix={chat?.available === false ? undefined : fixPreview}
-      />
       <ApplyDialog prompt={prompt?.result ?? null} onClose={() => setPrompt(null)} onApply={apply} />
       <ShortcutSheet open={shortcuts} onClose={closeShortcuts} />
       <Toasts />
