@@ -7,7 +7,7 @@ import type { ArchitectureModel } from "../../../core/architecture/types";
 import { variationKey, type VariationView } from "../../../core/variations/types";
 import type { Previews } from "../../app/previews";
 import { readView, writeView } from "../../app/view-state";
-import { Button, IconButton } from "../../design-system";
+import { IconButton } from "../../design-system";
 import { ancestors, CARD_WIDTH, cardHeight, layoutTree, neighbour, VARIATION_HEIGHT, variationCounts, type Placed } from "./layout";
 import { NodeCard, type CardNode } from "./NodeCard";
 import { VariationCard, variationLabel, type VariationActions, type VariationNode } from "./VariationCard";
@@ -57,11 +57,9 @@ interface Props {
   editing: string[];
   actions: VariationActions;
   selected: string | null;
-  picked: Set<string>;
   expanded: Set<string>;
   collapsedVariations: Set<string>;
-  onSelect: (id: string | null, additive?: boolean, keepPicked?: boolean) => void;
-  onCompare?: () => void;
+  onSelect: (id: string | null) => void;
   onToggle: (id: string) => void;
   onToggleVariations: (id: string) => void;
   onOpen: (id: string) => void;
@@ -70,9 +68,10 @@ interface Props {
   onFix?: (id: string) => Promise<void>;
 }
 
-function Flow({ project, model, previews, variations, editing, actions, selected, picked, expanded, collapsedVariations, onSelect, onCompare, onToggle, onToggleVariations, onOpen, onNeedPreviews, onRetry, onFix }: Props) {
+function Flow({ project, model, previews, variations, editing, actions, selected, expanded, collapsedVariations, onSelect, onToggle, onToggleVariations, onOpen, onNeedPreviews, onRetry, onFix }: Props) {
   const flow = useReactFlow<CardNode | VariationNode>();
   const root = useRef<HTMLDivElement>(null);
+  const keys = useRef({ placed: [] as Placed[], selected: null as string | null, current: undefined as Placed | undefined, anchor: null as string | null, model, onSelect });
   const [initial] = useState(() => readView(project).viewport);
   const placed = useMemo(() => layoutTree(model, expanded, variations.filter((v) => !collapsedVariations.has(v.nodeId))), [model, expanded, variations, collapsedVariations]);
   const counts = useMemo(() => variationCounts(model, variations), [model, variations]);
@@ -106,7 +105,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
     height: VARIATION_HEIGHT,
     measured: { width: CARD_WIDTH, height: VARIATION_HEIGHT },
     handles: variationHandles,
-    selected: p.id === selected || picked.has(p.id),
+    selected: p.id === selected,
     ariaLabel: cardName(model, p.id, p.variation, previews[p.id]),
     data: { variation: p.variation, preview: previews[p.id], fit: model.nodes[p.variation.nodeId]?.type === "component" ? "scale" : "contain", actions, onOpen, onRetry },
   } : {
@@ -117,7 +116,7 @@ function Flow({ project, model, previews, variations, editing, actions, selected
     height: cardHeight(model, p.id),
     measured: { width: CARD_WIDTH, height: cardHeight(model, p.id) },
     handles: handles(cardHeight(model, p.id)),
-    selected: p.id === selected || picked.has(p.id),
+    selected: p.id === selected,
     ariaLabel: cardName(model, p.id, undefined, previews[p.id]),
     data: { node: model.nodes[p.id]!, path: usagePath(model, p.id) || model.nodes[p.id]!.name, preview: previews[p.id], expanded: expanded.has(p.id), variations: counts.own[p.id] ?? 0, hiddenVariations: expanded.has(p.id) || p.id === model.rootId ? 0 : (counts.inside[p.id] ?? 0), variationsOpen: !collapsedVariations.has(p.id), building: editing.includes(p.id), related: related.has(p.id), onToggle, onToggleVariations, onOpen, onRetry, onFix },
   });
@@ -131,11 +130,14 @@ function Flow({ project, model, previews, variations, editing, actions, selected
         : { id: `${p.parentId}->${p.id}`, source: p.parentId!, target: p.id, type: "smoothstep", focusable: false, className: [path.has(p.id) ? "tree-edge-active" : "", pulse ? "building-edge" : ""].filter(Boolean).join(" ") || undefined };
     });
 
+  keys.current = { placed, selected, current, anchor, model, onSelect };
+
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (!e.key.startsWith("Arrow") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (!root.current?.contains(document.activeElement)) return;
       e.preventDefault();
+      const { placed, selected, current, anchor, model, onSelect } = keys.current;
       const siblings = placed.filter((p) => p.variation && p.variation.nodeId === anchor);
       const i = siblings.findIndex((p) => p.id === selected);
       let next: string | null | undefined;
@@ -148,19 +150,19 @@ function Flow({ project, model, previews, variations, editing, actions, selected
         if (e.key === "ArrowUp" && next) next = placed.findLast((p) => p.variation?.nodeId === next)?.id ?? next;
       }
       if (!next) return;
-      onSelect(next, false, true);
+      onSelect(next);
       requestAnimationFrame(() => {
         root.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(next)}"]`)?.focus({ preventScroll: true });
       });
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  });
+  }, []);
 
   const onFocus = (e: FocusEvent) => {
     const el = e.target as HTMLElement;
     const id = el.classList.contains("react-flow__node") ? el.dataset.id : undefined;
-    if (id && id !== model.rootId && id !== selected) onSelect(id, false, true);
+    if (id && id !== model.rootId && id !== selected) onSelect(id);
   };
 
   return (
@@ -183,8 +185,8 @@ function Flow({ project, model, previews, variations, editing, actions, selected
         panOnScroll
         zoomOnDoubleClick={false}
         onMoveEnd={(_, viewport) => writeView(project, { viewport })}
-        onNodeClick={(event, n) => {
-          onSelect(n.id === model.rootId ? null : n.id, event.shiftKey || event.metaKey || event.ctrlKey);
+        onNodeClick={(_, n) => {
+          onSelect(n.id === model.rootId ? null : n.id);
           if (!root.current?.contains(document.activeElement)) root.current?.focus({ preventScroll: true });
         }}
         onNodeDoubleClick={(_, n) => n.id !== model.rootId && onOpen(n.id)}
@@ -195,9 +197,6 @@ function Flow({ project, model, previews, variations, editing, actions, selected
           <IconButton label="Zoom out" onClick={() => void flow.zoomOut()}><Minus aria-hidden="true" /></IconButton>
           <IconButton label="Zoom in" onClick={() => void flow.zoomIn()}><Plus aria-hidden="true" /></IconButton>
           <IconButton label="Fit to view" onClick={() => void flow.fitView({ ...fitOptions, duration: duration() })}><Maximize aria-hidden="true" /></IconButton>
-          {picked.size >= 2 && onCompare && (
-            <Button variant="secondary" onClick={onCompare}>Compare</Button>
-          )}
         </Panel>
       </ReactFlow>
     </div>

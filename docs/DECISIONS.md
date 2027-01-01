@@ -227,18 +227,18 @@ This is the record of significant product and technical decisions. New decisions
 - **Alternatives:** A badge alone; waiting until the agent opens a workspace.
 - **Consequences:** Chat state includes the nodes and variations currently being worked on.
 
-## DEC_025 --- Context previews and comparison
+## DEC_025 --- Context previews
 
 **Date:** 30 December 2026 · **Status:** Accepted
 
-- **Decision:** The enlarged preview and comparison can switch among isolated, parent and page context. A context preview renders the resolved parent or page at the same commit as the isolated preview. Canvas cards stay isolated. Comparison uses Shift, Cmd or Ctrl click to select two or more cards.
-- **Reason:** Stage 2 needs a variation to be judged in its page context and compared directly, without changing chat scope.
-- **Alternatives:** Rendering every context on the canvas; a separate compare page.
-- **Consequences:** Preview requests carry a context. Captures remain keyed so an unchanged parent or page is not rendered twice.
+- **Decision:** The enlarged preview can switch among isolated, parent and page context. A context preview renders the resolved parent or page at the same commit as the isolated preview. Canvas cards stay isolated.
+- **Reason:** Stage 2 needs a variation to be judged in its page context, without changing chat scope.
+- **Alternatives:** Rendering every context on the canvas; a separate context page.
+- **Consequences:** Preview requests carry a context. Captures remain keyed so an unchanged parent or page is not rendered twice. DEC_080 withdraws the comparison overlay.
 
 ## DEC_026 --- Live previews in the enlarged overlay
 
-**Date:** 30 December 2026 · **Status:** Accepted
+**Date:** 30 December 2026 · **Status:** Superseded by DEC_079
 
 - **Decision:** The enlarged preview can switch from the capture to a live preview. The live preview loads the same page or harnessed component route, at the same commit, from the render workspace's dev server. Comparison stays on captures.
 - **Reason:** A still image is enough to scan the tree. Judging a design needs the running implementation, including clicks and in-page state.
@@ -303,9 +303,9 @@ This is the record of significant product and technical decisions. New decisions
 
 **Date:** 31 December 2026 · **Status:** Accepted
 
-- **Decision:** The cockpit adds skip links and landmarks for Architecture, Canvas and Chat. Canvas cards are named by path and status. Outline rows include working, uncertain, unavailable and variation status in their accessible names. Shift+Enter adds or removes the selected card from the comparison. Closing an enlarged preview returns focus to the card.
-- **Reason:** Stage 2 requires the cockpit to be operable by keyboard and usable with assistive technology, including comparison, which previously needed a modifier-click.
-- **Alternatives:** Relying on the outline tree alone; requiring a pointer for comparison selection.
+- **Decision:** The cockpit adds skip links and landmarks for Architecture, Canvas and Chat. Canvas cards are named by path and status. Outline rows include working, uncertain, unavailable and variation status in their accessible names. Closing an enlarged preview returns focus to the card.
+- **Reason:** Stage 2 requires the cockpit to be operable by keyboard and usable with assistive technology.
+- **Alternatives:** Relying on the outline tree alone.
 - **Consequences:** Node search remains a later outline feature. Duplicate card names are distinguished by path.
 
 ## DEC_034 --- Keyboard shortcuts are listed in the cockpit
@@ -429,10 +429,10 @@ This is the record of significant product and technical decisions. New decisions
 
 **Date:** 31 December 2026 · **Status:** Accepted
 
-- **Decision:** The enlarged preview and comparison can switch among Desktop (1280 × 800), Tablet (768 × 1024) and Mobile (390 × 844). Each capture records its viewport size, and that size is shown with the preview. Canvas cards keep the default desktop capture. Compared previews use the same viewport.
+- **Decision:** The enlarged preview can switch among Desktop (1280 × 800), Tablet (768 × 1024) and Mobile (390 × 844). Each capture records its viewport size, and that size is shown with the preview. Canvas cards keep the default desktop capture.
 - **Reason:** Stage 3 starts REQ_018 so a developer can inspect responsive layout in the same review workflow.
 - **Alternatives:** A free-form width and height; changing the canvas cards to the chosen viewport.
-- **Consequences:** Switching viewport requests a new capture. Live previews use the same size as the capture. Agent previews stay on the default desktop viewport.
+- **Consequences:** The enlarged live preview uses the chosen viewport size. Agent previews stay on the default desktop viewport.
 
 ## DEC_048 --- Explorations need a page, layout or component
 
@@ -702,13 +702,31 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** A live preview loads through a cockpit proxy on `127.0.0.1`, not by pointing the iframe at the render workspace's Next.js port. The proxy forwards the same page or harness route, including the dev-server websocket, and removes `X-Frame-Options`, `frame-ancestors`, HSTS and `upgrade-insecure-requests` from the response. Captures still load the Next.js server directly.
 - **Reason:** Many apps forbid framing and upgrade insecure requests. Chrome then shows "refused to connect" in the Live iframe even though the render server is running. The host app's own port is a different process and may not match the design-line or variation commit.
 - **Alternatives:** Ask every host app to allow framing; iframe the designer's running `next dev` server; open Live in a separate window.
-- **Consequences:** Live uses a second local port chosen at runtime. The host project and its security headers stay unchanged. DEC_026 still holds: Live uses the render workspace at the same commit as the capture.
+- **Consequences:** Live uses a second local port chosen at runtime. The host project and its security headers stay unchanged. DEC_079 still holds: Live uses the render workspace at the same commit as the capture.
 
 ## DEC_078 --- Enlarged preview stays between the sidebars
 
 **Date:** 1 January 2027 · **Status:** Accepted
 
-- **Decision:** The enlarged preview and comparison open over the canvas, between Navigator and Chat. A selected card shows **Enlarge**. Double-click and Space still open the preview. Choosing another node updates the open preview. Escape closes it.
+- **Decision:** The enlarged preview opens over the canvas, between Navigator and Chat. A selected card shows **Enlarge**. Hovering a card shows **Enlarge** on that card only. Double-click and Space still open the preview. Choosing another node updates the open preview. Escape closes it.
 - **Reason:** Double-click is easy to miss, and a window-sized dialog hid chat at the moment the designer most wants to comment on the preview.
 - **Alternatives:** Keep the full-window dialog and only add a hint; open the preview on every selection; hide the canvas entirely while inspecting.
-- **Consequences:** Chat and Navigator remain usable during inspection. Compare uses the same canvas placement. Canvas zoom remains available after the preview is closed.
+- **Consequences:** Chat and Navigator remain usable during inspection. Canvas zoom remains available after the preview is closed.
+
+## DEC_079 --- The enlarged preview is live
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Opening an enlarged node or variation preview shows the live preview. There is no Capture / Live switch. Canvas cards and history captures stay on still images. The live preview still loads the same page or harnessed component route, at the same commit, through the proxy in DEC_077.
+- **Reason:** The canvas already shows the capture. The enlarged view is for judging the running implementation, so the extra Capture step is unnecessary.
+- **Alternatives:** Keep Capture as the default and Live as a switch; show the capture until Live has loaded.
+- **Consequences:** Opening the enlarged preview starts or reuses the matching render server. Closing it stops the live preview. If Live cannot start, the overlay explains the failure and offers Retry.
+
+## DEC_080 --- Comparison stays on the canvas
+
+**Date:** 1 January 2027 · **Status:** Accepted
+
+- **Decision:** Variations of a node are reviewed together on the canvas. The enlarged preview steps through them with the arrow keys. The Compare overlay, multi-select for comparison, and the Shift+Enter comparison shortcut are removed. REQ_025 is withdrawn.
+- **Reason:** The canvas already shows a node's variations side by side. The overlay needed a separate selection, stayed on still captures, and did not match chat scope.
+- **Alternatives:** Keep the overlay and make it live; keep multi-select only for chat scope.
+- **Consequences:** One card is selected at a time. Chat scope stays on that card. Comparing two cards from different parts of the tree is no longer a cockpit action.

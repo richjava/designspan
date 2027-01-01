@@ -80,7 +80,7 @@ A node card shows:
 
 - The node's name.
 - Its preview, showing the whole capture inside the card. Page, layout and component cards use the same desktop viewport. A component capture is cropped to the visible component.
-- An **Enlarge** control on the selected card, and when the pointer is over the card.
+- An **Enlarge** control on the selected card, and on the card under the pointer.
 - A count of variations, when there are any.
 - A quiet indicator when the preview is partial, stale or unavailable.
 - An **Uncertain** indicator when discovery could not confirm the relationship.
@@ -92,7 +92,6 @@ Route and harnessed previews carry no badge. Hovering over an indicator explains
 - Scroll or drag the background to pan.
 - Pinch or use zoom controls to zoom. Zoom can go in far enough for a card to fill the canvas, so a capture can be inspected more closely. A fit control shows the whole tree.
 - Selecting a card highlights it and the path back to the application.
-- Shift-click, Cmd-click or Ctrl-click adds or removes a card from the comparison selection.
 - Arrow keys move the selection between parent, child and sibling nodes.
 
 ### 5.4 Variations on the canvas
@@ -127,15 +126,9 @@ Variations are stacked below their node, visually distinct from child components
 - Arrow keys step through the variations of the same node.
 - Escape returns to the canvas.
 - A switch moves between isolated, parent and page context. Switching context keeps the selected scope.
-- A Capture / Live switch opens a running, interactive preview of the same implementation. Live uses the same context as the capture. Live shows the current design-line or variation render.
+- The enlarged preview is a running, interactive view of the same implementation. It uses the chosen context and shows the current design-line or variation render.
 - The viewport size can be changed among Desktop, Tablet and Mobile. The size is shown with the preview.
-- When a variation was created for a secondary state, the enlarged preview shows that state with the capture.
-
-### 5.6 Comparison
-
-*REQ_025*
-
-The designer selects two or more cards and chooses **Compare**. The previews appear side by side over the canvas, between Navigator and Chat, at the same scale. A context switch and a viewport switch apply to every compared preview. Escape returns to the canvas.
+- When a variation was created for a secondary state, the card capture uses that state, and the enlarged preview names it.
 
 ## 6. The outline
 
@@ -356,7 +349,6 @@ A developer panel, closed by default, shows the source file, the changes in the 
 | Space | Open or close the enlarged preview |
 | ← → | Move between variations in the enlarged preview |
 | Enter | Focus the chat input |
-| Shift + Enter | Add or remove the selected card from the comparison |
 | Escape | Close the enlarged preview or leave the chat input |
 | Cmd/Ctrl + Z | Undo |
 | Cmd/Ctrl + Shift + Z | Redo |

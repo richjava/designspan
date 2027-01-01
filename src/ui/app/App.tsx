@@ -13,7 +13,6 @@ import { ancestors, defaultExpanded, variationCounts } from "../components/canva
 import { variationLabel, type VariationActions } from "../components/canvas/VariationCard";
 import { ChatPanel } from "../components/ChatPanel";
 import { DeveloperPanel, type DeveloperDetails } from "../components/DeveloperPanel";
-import { CompareOverlay } from "../components/CompareOverlay";
 import { OutlineSearch } from "../components/OutlineSearch";
 import { OutlineTree } from "../components/OutlineTree";
 import { PreviewOverlay } from "../components/PreviewOverlay";
@@ -38,16 +37,12 @@ export function App() {
   const [warning, setWarning] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [collapsedVariations, setCollapsedVariations] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
   const [historyCapture, setHistoryCapture] = useState<{ title: string; image: string } | null>(null);
   const [previewContext, setPreviewContext] = useState<PreviewContext>("isolated");
   const [previewViewport, setPreviewViewport] = useState<ViewportSize>(DEFAULT_VIEWPORT);
-  const [compareContext, setCompareContext] = useState<PreviewContext>("isolated");
-  const [compareViewport, setCompareViewport] = useState<ViewportSize>(DEFAULT_VIEWPORT);
-  const [comparing, setComparing] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [developer, setDeveloper] = useState(false);
   const [details, setDetails] = useState<DeveloperDetails | null>(null);
@@ -175,24 +170,15 @@ export function App() {
   }, [model, selected, variations]);
 
   const select = useCallback(
-    (id: string | null, additive = false, keepPicked = false) => {
+    (id: string | null) => {
       setSelected(id);
-      setPicked((prev) => {
-        if (!id) return new Set();
-        if (keepPicked && !additive) return prev;
-        if (!additive) return new Set([id]);
-        const next = new Set(prev.size ? prev : selected ? [selected] : []);
-        if (next.has(id) && next.size > 1) next.delete(id);
-        else next.add(id);
-        return next;
-      });
       const target = variations.find((v) => variationKey(v.id) === id)?.nodeId ?? id;
       if (target && model) {
         const parents = [target, ...otherUsages(model, target).map((node) => node.id)].flatMap((nodeId) => ancestors(model, nodeId).filter((p) => p !== model.rootId));
         setExpanded((prev) => (parents.every((p) => prev.has(p)) ? prev : new Set([...prev, ...parents])));
       }
     },
-    [model, selected, variations],
+    [model, variations],
   );
   selectRef.current = select;
 
@@ -346,11 +332,6 @@ export function App() {
         if (e.shiftKey ? history?.canRedo : history?.canUndo) void (e.shiftKey ? redo() : undo());
         return;
       }
-      if (e.key === "Enter" && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !open && selected) {
-        e.preventDefault();
-        select(selected, true);
-        return;
-      }
       if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !target.closest("button, a, [role=button], [role=treeitem]")) {
         const collapsed = document.getElementById("chat-panel")?.hasAttribute("data-collapsed") || panels.isCollapsed("chat-panel");
         if (collapsed) {
@@ -367,15 +348,13 @@ export function App() {
         }
         return;
       }
-      if (e.key === "Escape" && (comparing || open || historyCapture) && !target.closest("input, textarea, [contenteditable=true]")) {
+      if (e.key === "Escape" && (open || historyCapture) && !target.closest("input, textarea, [contenteditable=true]")) {
         e.preventDefault();
         const restore = open ?? selected;
         setOpen(null);
         setHistoryCapture(null);
         setPreviewContext("isolated");
         setPreviewViewport(DEFAULT_VIEWPORT);
-        setComparing(false);
-        setCompareViewport(DEFAULT_VIEWPORT);
         void api.stopLivePreview().catch(() => {});
         focusCard(restore);
         return;
@@ -393,7 +372,7 @@ export function App() {
         return;
       }
       if (e.key !== " " || e.repeat) return;
-      if (open || comparing || historyCapture) {
+      if (open || historyCapture) {
         if (target.closest("button") && target.getAttribute("aria-label") !== "Close") return;
         e.preventDefault();
         const restore = open ?? selected;
@@ -401,8 +380,6 @@ export function App() {
         setHistoryCapture(null);
         setPreviewContext("isolated");
         setPreviewViewport(DEFAULT_VIEWPORT);
-        setComparing(false);
-        setCompareViewport(DEFAULT_VIEWPORT);
         focusCard(restore);
         return;
       }
@@ -492,12 +469,6 @@ export function App() {
   const openNodeId = historyCapture ? nodeId : (opened?.nodeId ?? (open && model.nodes[open] ? open : null));
   const decisionNodes = new Set(nodeId ? definitionUsages(model, nodeId).map((usage) => usage.id) : []);
   const nodeDecisions = (design?.decisions ?? []).filter((record) => decisionNodes.has(record.nodeId));
-  const compareItems = comparing
-    ? [...picked].map((id) => {
-        const item = findVariation(id);
-        return { id, nodeId: item?.nodeId ?? id, title: item ? variationLabel(item) : (model.nodes[id]?.name ?? id) };
-      })
-    : null;
   const saving = busy > 0 || workingIds.length > 0 || !!chat?.running;
 
   const fixPreview = async (id: string) => {
@@ -587,16 +558,9 @@ export function App() {
               editing={workingIds}
               actions={actions}
               selected={nodeId ? selected : null}
-              picked={picked}
               expanded={expanded}
               collapsedVariations={collapsedVariations}
               onSelect={select}
-              onCompare={() => {
-                setCompareContext("isolated");
-                setCompareViewport(DEFAULT_VIEWPORT);
-                setComparing(true);
-                request([...picked]);
-              }}
               onToggle={toggle}
               onToggleVariations={toggleVariations}
               onOpen={(id) => {
@@ -622,11 +586,9 @@ export function App() {
         captureOnly={!!historyCapture}
         onContext={(next) => {
           setPreviewContext(next);
-          if (open) request([open], next, previewViewport);
         }}
         onViewport={(next) => {
           setPreviewViewport(next);
-          if (open) request([open], previewContext, next);
         }}
         onClose={() => {
           const restore = open;
@@ -638,28 +600,6 @@ export function App() {
           focusCard(restore ?? selected);
         }}
         onRetry={(id) => retry(id, previewContext, previewViewport)}
-        onFix={chat?.available === false ? undefined : fixPreview}
-      />
-      <CompareOverlay
-        items={compareItems}
-        model={model}
-        context={compareContext}
-        viewport={compareViewport}
-        previews={previews}
-        onContext={(next) => {
-          setCompareContext(next);
-          request([...picked], next, compareViewport);
-        }}
-        onViewport={(next) => {
-          setCompareViewport(next);
-          request([...picked], compareContext, next);
-        }}
-        onClose={() => {
-          setComparing(false);
-          setCompareViewport(DEFAULT_VIEWPORT);
-          focusCard(selected);
-        }}
-        onRetry={retry}
         onFix={chat?.available === false ? undefined : fixPreview}
       />
             </main>

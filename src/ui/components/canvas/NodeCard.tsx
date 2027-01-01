@@ -33,7 +33,7 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
   const Icon = icons[node.type];
   const isRoot = node.type === "application";
   return (
-    <div className="group relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: isRoot ? ROOT_HEIGHT : CARD_HEIGHT }}>
+    <div className="group/card relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: isRoot ? ROOT_HEIGHT : CARD_HEIGHT }}>
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <Handle type="source" position={Position.Right} isConnectable={false} />
       <Handle id="branch" type="source" position={Position.Bottom} isConnectable={false} style={{ left: 16 }} />
@@ -73,7 +73,7 @@ export function NodeCard({ data, selected }: NodeProps<CardNode>) {
           <Button
             variant="secondary"
             size="pill"
-            className={clsx("nodrag absolute top-1.5 right-1.5 z-10", selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+            className={clsx("nodrag absolute top-1.5 right-1.5 z-10", selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100")}
             onClick={(e) => { e.stopPropagation(); onOpen(node.id); }}
             onDoubleClick={(e) => e.stopPropagation()}
           >

@@ -9,7 +9,6 @@ const rows: { action: string; keys: string[] }[] = [
   { action: "Open or close the enlarged preview", keys: ["Space"] },
   { action: "Move between variations in the preview", keys: ["←", "→"] },
   { action: "Focus the chat input", keys: ["Enter"] },
-  { action: "Add or remove the selected card from the comparison", keys: [shift, "Enter"] },
   { action: "Close the enlarged preview or leave the chat input", keys: ["Escape"] },
   { action: "Undo", keys: [mod, "Z"] },
   { action: "Redo", keys: [mod, shift, "Z"] },

@@ -38,7 +38,7 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
     return run(v.id);
   };
   return (
-    <div className="group relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: VARIATION_HEIGHT }}>
+    <div className="group/card relative flex flex-col gap-1" style={{ width: CARD_WIDTH, height: VARIATION_HEIGHT }}>
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <Handle id="branch" type="source" position={Position.Bottom} isConnectable={false} style={{ left: 16 }} />
       <div className="flex h-5 items-center gap-1.5">
@@ -75,7 +75,7 @@ export function VariationCard({ id, data, selected }: NodeProps<VariationNode>) 
         )}
       </BuildingEffect>
       <div
-        className={clsx("nodrag flex h-control items-center gap-1 transition-opacity", selected || v.status === "failed" ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}
+        className={clsx("nodrag flex h-control items-center gap-1 transition-opacity", selected || v.status === "failed" ? "opacity-100" : "opacity-0 group-hover/card:opacity-100 focus-within:opacity-100")}
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <Button variant="primary" disabled={!ready} onClick={stop(actions.choose)}>

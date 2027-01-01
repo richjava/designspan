@@ -187,6 +187,7 @@ A node or variation can be viewed in its parent and page context.
 
 The designer can open a running, interactive preview of a node or variation.
 
+- The enlarged preview is that live preview.
 - The live preview uses the same implementation version as the capture.
 - The live preview can be shown when the host app forbids framing.
 
@@ -253,11 +254,11 @@ The designer can enlarge a node or variation preview for closer inspection.
 - The enlarged preview leaves Navigator and Chat available.
 
 ### REQ_025 --- Compare variations side by side
-**Should · S2 · PP_005**
+**WITHDRAWN · S2 · PP_005**
 
 The designer can place two or more variations beside each other at the same scale.
 
-- Compared previews use the same viewport and context.
+Withdrawn because variations already appear together under their node on the canvas, and the enlarged preview steps through them. A separate comparison overlay needed its own multi-select, stayed on still captures, and sat apart from chat scope. See DEC_080.
 
 ### REQ_026 --- Show node status
 **Should · MVP · PP_012**

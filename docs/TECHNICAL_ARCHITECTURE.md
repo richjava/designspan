@@ -230,7 +230,7 @@ The service records errors from the page and uses them to set fidelity. An unexp
 
 - A context preview renders the parent or page at the same commit as the isolated preview.
 - Captures stay keyed by commit, rendered node, context and viewport. A page-context capture reuses the page's isolated capture when that is the same render.
-- The enlarged preview and comparison request context and viewport captures on demand. Canvas cards keep the isolated capture at the default viewport.
+- Canvas cards keep the isolated capture at the default viewport. The enlarged preview loads a live preview for the chosen context and viewport.
 - A live preview embeds the render workspace's dev server in the cockpit. The live URL is the same page or harnessed component route used for the capture, at the same commit. The cockpit serves that page through a local preview proxy so the iframe can load even when the app forbids framing or upgrades HTTP to HTTPS. The live frame uses the chosen viewport. While a variation is live, that render workspace stays on the variation's commit.
 
 ## 9. Framework adapter

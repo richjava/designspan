@@ -116,7 +116,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 | Component | Purpose |
 |---|---|
 | `AppShell` | Top bar and the three resizable areas. Navigator and Chat can collapse to a narrow rail and expand again. Navigator keeps refresh and collapse on the right of its header. Chat keeps collapse on the left of its header. The top bar shows the Designspan logo beside the project name, Commit with a tick after undo and redo, and hides the logo when the layout is too narrow. The browser tab icon is the logogram from the left of the logo |
-| `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status. The expand control sits above the connector lines. The selected card, and a card under the pointer, show **Enlarge** |
+| `NodeCard` | A node on the canvas. Other usages of a selected shared component use an accent border. An uncertain relationship uses a warning badge. The card name includes path and status. The expand control sits above the connector lines. The selected card shows **Enlarge**. Hovering a card shows **Enlarge** on that card only |
 | `VariationCard` | A variation on the canvas. A design-system change uses a warning badge. A secondary state uses a badge. The card name includes path and status. Ready cards can be archived. **Choose** is a regular hugging button. The action row includes Enlarge |
 | `TreeEdge` | Connections between cards |
 | `PreviewImage` | A capture with loading, stale and unavailable states. Page and layout captures fit inside the card. Component captures scale down to fit. Canvas zoom can enlarge the card so the capture can be inspected more closely |
@@ -129,8 +129,7 @@ Button, IconButton, Input, Textarea, Select, Switch, Checkbox, SegmentedControl,
 | `OverflowLine` | Keeps a block of content on one line. When the content would wrap, it starts collapsed and a chevron expands it. The open list scrolls at most 16rem tall |
 | `DecisionHistory` | Past explorations on the selected node, including other usages of a shared component, with outcome, report and capture. Starts collapsed |
 | `RevisionHistory` | Revisions of the selected node or variation, or of the design line when nothing is selected, with preview and restore, archived variations that can be previewed, restored or discarded, and discarded variations that can still be restored. A node's list includes its descendants and shared usages. Starts collapsed, including archived and discarded variations |
-| `PreviewOverlay` | The enlarged preview over the canvas, with isolated, parent and page context, a Capture / Live switch, and Desktop, Tablet and Mobile viewports. The viewport size is shown. Navigator and Chat stay visible |
-| `CompareOverlay` | Side-by-side previews of two or more selected cards over the canvas, with the same context and viewport |
+| `PreviewOverlay` | The enlarged live preview over the canvas, with isolated, parent and page context, and Desktop, Tablet and Mobile viewports. The viewport size is shown. Navigator and Chat stay visible. A history capture opens as a still image |
 | `ApplyDialog` | Questions and problems that come up while committing |
 | `ShortcutSheet` | Keyboard shortcuts, opened from the top bar or `?`, with `Kbd` for each key |
 | `ThemeSwitch` | Compact theme menu opened from a ghost icon button that matches Keyboard shortcuts, with System, Light and Dark |

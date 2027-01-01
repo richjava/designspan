@@ -116,7 +116,7 @@ Committed design changes stay on the source branch. Uncommitted design-line chan
 - **See the app as it is.** The canvas shows a tree of pages and components, each with a preview rendered from the real implementation.
 - **Explore alternatives in place.** Ask for several variations of a selected page or component. Each variation is isolated, previewed, and attached to the node it changes.
 - **Direct the work in chat.** The selected node is the scope. Constraints, viewport, and secondary states stay available without rewriting the same limits in every request.
-- **Judge a design in context.** Open an enlarged preview, switch between isolated, parent, and page context, compare cards side by side, and inspect desktop, tablet, and mobile sizes.
+- **Judge a design in context.** Open an enlarged live preview, switch between isolated, parent, and page context, and inspect desktop, tablet, and mobile sizes.
 - **Keep moving.** Changes save automatically as revisions. Undo and redo cover routine work. Choosing a variation updates the design and clears the others.
 - **Commit when you are ready.** Your own working tree stays untouched until Commit creates one commit on the source branch with only the design changes.
 - **Keep the project's design system.** The agent inspects existing tokens, components, and conventions before changing the UI.

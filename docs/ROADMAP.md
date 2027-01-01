@@ -43,7 +43,6 @@ The MVP covers one Next.js App Router project, the visual tree, cockpit-driven c
 | REQ_010 | Report uncertain discovery |
 | REQ_016 | Context previews |
 | REQ_017 | Live previews |
-| REQ_025 | Side-by-side comparison |
 | REQ_031 | Create a missing page or component |
 | REQ_042 | Decision history |
 | REQ_047 | External agent mode |
