@@ -169,6 +169,46 @@ test("variations can be chosen and the design applied", async () => {
   cleanup();
 });
 
+test("commit keeps the current canvas when the applied design is unchanged", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/design/apply") {
+      return new Response(JSON.stringify({
+        result: { status: "applied", branch: "main", changes: 1 },
+        previews: [{ nodeId: "page:/", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "applied" }],
+        design: { branch: "main", revision: "applied", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+        chat: { available: true, running: false, messages: [] },
+      }));
+    }
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      previews: [{ nodeId: "page:/", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "r" }],
+      design: { branch: "main", revision: "r", pending: 1, history: { canUndo: true, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  const preview = await screen.findByRole("img", { name: "Preview of Home" });
+  fireEvent.click(screen.getByRole("button", { name: /Commit/ }));
+  expect(await screen.findByText(/Committed to main/)).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Preview of Home" })).toBe(preview);
+  expect(screen.queryByText("Updating previews")).toBeNull();
+  expect(screen.getByRole("treeitem", { name: /Home/ })).toBeTruthy();
+  cleanup();
+  localStorage.clear();
+});
+
 test("a failed commit lists hook errors and can ask the agent to fix them", async () => {
   cleanup();
   const architecture = {
@@ -1536,6 +1576,56 @@ test("canvas zoom can go in past the previous 2× limit", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
   expect(zoom()).toBe(peak);
   expect(peak).toBeLessThanOrEqual(6);
+  cleanup();
+});
+
+test("type-size specimens use the token size and stay in their row", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  const designSystem = fallbackDesignSystemView();
+  const typography = designSystem.roots[0]!.children.find((item) => item.path === "foundations/typography")!;
+  typography.tokens = [
+    { name: "--font-size-display-xl", value: "4.5rem", category: "typography", file: "app/globals.css", status: "ready" },
+    { name: "--font-size-caption", value: "0.75rem", category: "typography", file: "app/globals.css", status: "ready" },
+    { name: "--letter-spacing-tight", value: "-0.02em", category: "typography", file: "app/globals.css", status: "ready" },
+  ];
+  typography.empty = false;
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    designSystem,
+    previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  const table = await screen.findByRole("table", { name: "Typography tokens" });
+  expect(within(table).queryByRole("columnheader", { name: "Specimen" })).toBeNull();
+  const display = within(table).getByText("--font-size-display-xl").closest("tr")!;
+  const caption = within(table).getByText("--font-size-caption").closest("tr")!;
+  const tracking = within(table).getByText("--letter-spacing-tight").closest("tr")!;
+  const displaySample = within(display).getByText("Sample");
+  const captionSample = within(caption).getByText("Sample");
+  const trackingSample = within(tracking).getByText("Sample");
+  expect(displaySample.style.fontSize).toBe("4.5rem");
+  expect(displaySample.style.lineHeight).toBe("1");
+  expect(captionSample.style.fontSize).toBe("0.75rem");
+  expect(captionSample.style.lineHeight).toBe("1");
+  expect(trackingSample.style.fontSize).toBe("1rem");
+  expect(trackingSample.style.letterSpacing).toBe("-0.02em");
+  expect(within(display).getByText("4.5rem")).toBeTruthy();
   cleanup();
 });
 

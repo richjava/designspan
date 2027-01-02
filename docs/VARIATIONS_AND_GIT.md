@@ -191,6 +191,7 @@ The design changes are the difference between the **snapshot** and the design li
 4. Compute the new working tree and index by merging the design changes onto the developer's current working tree and index.
 5. If every merge is clean, write the commit, move the source branch, and update the index and working tree.
 6. Re-base the design line on the new source commit and a new snapshot.
+7. If the applied tree matches the design already shown, keep the canvas cards and existing previews. Rediscover and recapture when the committed tree differs.
 
 The commit uses the developer's Git identity and a message summarising the design changes. It is prepared in a temporary worktree using the repository's hooks, so they run before the source branch is touched. Changes a hook makes to the commit are carried into the working tree and index. If a hook fails, nothing is applied and the failure is shown. The cockpit lists the hook errors and, when chat is available, offers to have the agent fix them on the design line.
 

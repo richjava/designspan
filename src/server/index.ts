@@ -156,7 +156,7 @@ export async function startServer(options: ServerOptions) {
         if (req.method === "POST" && url.pathname.startsWith("/api/design/") && options.design) {
           const result = await options.design.action(url.pathname.slice("/api/design/".length), await body(req));
           if (result === null) return json(404, { error: "Not found" });
-          return json(200, { result, ...options.design.snapshot(true) });
+          return json(200, { result, ...options.design.snapshot() });
         }
         if (route === "POST /api/previews") {
           const { ids, context, viewport } = await body(req);

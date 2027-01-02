@@ -142,7 +142,7 @@ Variations are stacked below their node, visually distinct from child components
 - **Foundations** and **Component library** are always present. Foundations always includes Colour, Typography, Grid and layout, Spacing, Corners, Iconography and Motion. Iconography always includes Tokens and Icons.
 - Setup populates every node, including Foundations tokens and the full Component library.
 - Empty containers stay visible so the designer can select them and ask the agent to create the missing system.
-- Foundations use tables where they fit. Colour shows swatches. Type shows specimens. Spacing, corners and motion show the actual values.
+- Foundations use tables where they fit. Colour shows swatches. Type shows each specimen under its token name and value. A type-size specimen uses that token's size and stays inside its table row. Spacing, corners and motion show the actual values.
 - Iconography › Tokens lists icon tokens. Iconography › Icons shows the actual icon images in the cockpit text colour, and a size table when those icons have different sizes.
 - A container the agent is working on uses the same building treatment as an App node: shimmer, glow and a **Building** badge. Navigator marks that container Working.
 - Component library renders the real host components. It leads with components the app uses. Unused library components that remain in the library are marked Unused on the canvas, in Navigator and in search. A request to remove unused components takes every unused-marked entry out of the library, including primitive pieces that only a kept parent uses, and a later load does not put them back.
@@ -328,7 +328,7 @@ A variation that changes shared tokens or design-system components carries a lab
 - If a conflict cannot be resolved, the cockpit explains which files are involved and offers to let the agent resolve it or to open the details.
 - If the design builds on uncommitted work, the cockpit lists those files and offers to include them in the same commit.
 - If a different branch is checked out, the cockpit asks which branch should receive the design.
-- After applying, undo starts again from the applied design. Existing previews stay in place when the applied design matches what was already on the canvas.
+- After applying, undo starts again from the applied design. Existing previews and canvas cards stay in place when the applied design matches what was already on the canvas.
 - If a repository hook rejects the commit, nothing is applied. The dialog lists the errors. **Fix errors** sends those errors to the agent on the design line. The designer reviews the result and commits again. When chat is unavailable, the dialog still shows the errors.
 
 ## 11. Problems and interruptions

@@ -648,7 +648,7 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** When the design line moves, the cockpit recaptures only the previews a change can affect: nodes whose source changed, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. Apply retargets existing captures when the applied tree matches the previous design, so the canvas does not recapture. A global stylesheet or unmatched shared helper still recaptures every preview.
 - **Reason:** Captures are keyed by commit, so Choose and Apply previously marked every card pending and recaptured the whole canvas, even when most of the design had not changed.
 - **Alternatives:** Recapture every preview after any revision; keep captures without retargeting them to the new commit.
-- **Consequences:** Choosing a variation updates the cards that show that change. Applying a design that is already on screen leaves the canvas as it is.
+- **Consequences:** Choosing a variation updates the cards that show that change. Applying a design that is already on screen leaves the canvas as it is. DEC_095 also skips architecture rediscovery and harness remounting in that case.
 
 ## DEC_072 --- The outline panel is labelled Navigator
 
@@ -847,3 +847,21 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Host projects lint committed preview files. Passing `children` as a prop, and showing the full husky log, blocked Commit without a next step the designer could take in the cockpit.
 - **Alternatives:** Omit generated harnesses from the commit; skip the host hooks; leave the designer to copy the hook log into chat.
 - **Consequences:** Existing generated harnesses are rewritten on the next preview load. Agent-written specimens stay until the agent or designer changes them. Chat remains unavailable as a hidden action when the agent is not connected. The source branch stays unchanged until a later successful Commit.
+
+## DEC_094 --- Type-size specimens stay inside their Foundations row
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** A Foundations type specimen sits under its token name and value. A type-size specimen renders at that token's size. Its line height matches the sample, so a large size stays inside its table row.
+- **Reason:** The cockpit body line height is 16px. Applying a size such as 4.5rem without changing line height painted the sample over the rows below it. A third Specimen column also clipped large samples in the canvas.
+- **Alternatives:** Cap specimen size; keep the sample in a third column; show only the numeric value.
+- **Consequences:** Size rows grow with the sample. Family, weight, line-height and letter-spacing specimens apply that property to the sample rather than treating every length as a font size.
+
+## DEC_095 --- Commit leaves the canvas in place when the applied design is unchanged
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** When Commit moves the design line onto a tree that matches the design already shown, the cockpit retargets existing captures and leaves the canvas cards in place. It does not rediscover the architecture, remount preview harnesses, or treat Apply’s host write as an outside change. The canvas still refreshes when the committed tree differs, including after a hook rewrite.
+- **Reason:** Rediscovering a large architecture and remounting previews after Commit made the App view refresh even though the design on screen had not changed. REQ_065 already keeps previews when the applied design matches.
+- **Alternatives:** Recapture after every Commit; keep captures but still rebuild the canvas from a fresh architecture.
+- **Consequences:** Commit still writes the source branch, clears pending changes, and starts undo again from the applied design. The next capture or live preview remounts harnesses for the new revision.

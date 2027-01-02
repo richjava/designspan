@@ -51,6 +51,7 @@ export class PreviewService {
   private browser?: Browser;
   private model!: ArchitectureModel;
   private revision = "";
+  private mountedRevision = "";
   private generation = 0;
   private closed = false;
   private setupError?: Error;
@@ -94,15 +95,21 @@ export class PreviewService {
     }
     this.revision = revision;
     this.setupError = undefined;
-    if (!this.options.harnessSource) ensureGeneratedHarnesses(this.options.workspace, model);
-    const targets = new Map<string, PreviewTarget>();
-    for (const node of Object.values(model.nodes)) {
-      if (node.type !== "component" || !node.definition) continue;
-      const key = hash(node.definition.id);
-      targets.set(key, { key, definition: node.definition, harness: harnessFor(this.options.workspace, node) });
-    }
-    this.options.adapter.mountPreviews(this.options.workspace, [...targets.values()], revision);
+    this.ensureMounted();
     void this.drain();
+  }
+
+  retargetRevision(revision: string) {
+    if (!revision || revision === this.revision) return;
+    const previous = [...this.states.values()];
+    this.states.clear();
+    for (const old of previous) {
+      if (this.keep(old, revision)) continue;
+      const context = old.context ?? "isolated";
+      const viewport = old.viewport ?? DEFAULT_VIEWPORT;
+      this.states.set(previewKey(old.nodeId, context, viewport), { ...old, context, viewport, revision });
+    }
+    this.revision = revision;
   }
 
   cachedAt(node: ArchitectureNode, revision: string, viewport: ViewportSize = DEFAULT_VIEWPORT, state: NodeState = "default") {
@@ -130,6 +137,7 @@ export class PreviewService {
       ? [{ key: hash(node.definition.id), definition: node.definition, harness: harnessFor(this.options.workspace, node) }]
       : [];
     this.options.adapter.mountPreviews(this.options.workspace, targets, revision);
+    this.mountedRevision = this.revision;
     const captured = await this.capture(node, revision, viewport, state);
     if (captured.status === "ready") fs.writeFileSync(this.metaFile(node, revision, viewport, state), JSON.stringify(captured));
     return captured;
@@ -272,6 +280,7 @@ export class PreviewService {
     if (this.running) return;
     this.running = true;
     try {
+      this.ensureMounted();
       while (this.queue.length && !this.closed) {
         const key = this.queue.shift()!;
         const { nodeId, context, viewport } = parsePreviewKey(key);
@@ -298,8 +307,22 @@ export class PreviewService {
     }
   }
 
+  private ensureMounted() {
+    if (!this.model || this.mountedRevision === this.revision) return;
+    if (!this.options.harnessSource) ensureGeneratedHarnesses(this.options.workspace, this.model);
+    const targets = new Map<string, PreviewTarget>();
+    for (const node of Object.values(this.model.nodes)) {
+      if (node.type !== "component" || !node.definition) continue;
+      const key = hash(node.definition.id);
+      targets.set(key, { key, definition: node.definition, harness: harnessFor(this.options.workspace, node) });
+    }
+    this.options.adapter.mountPreviews(this.options.workspace, [...targets.values()], this.revision);
+    this.mountedRevision = this.revision;
+  }
+
   private async ensureServer() {
     if (this.setupError) throw this.setupError;
+    this.ensureMounted();
     const { adapter, workspace } = this.options;
     this.server ??= await adapter.startDev(workspace);
     if (this.closed) this.server.stop();
@@ -335,6 +358,7 @@ export class PreviewService {
         checkout?.();
         this.revision = revision;
       }
+      this.ensureMounted();
       if (this.options.harnessSource) {
         const shared = harnessFor(this.options.harnessSource, node);
         if (shared && !harnessFor(this.options.workspace, node)) {

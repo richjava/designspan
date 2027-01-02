@@ -27,6 +27,6 @@ export function TableHead({ children }: { children: ReactNode }) {
   return <th className="px-2 py-1.5 text-left font-medium">{children}</th>;
 }
 
-export function TableCell({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={clsx("px-2 py-1.5 align-middle text-text", className)}>{children}</td>;
+export function TableCell({ children, className, colSpan }: { children: ReactNode; className?: string; colSpan?: number }) {
+  return <td colSpan={colSpan} className={clsx("px-2 py-1.5 align-middle text-text", className)}>{children}</td>;
 }

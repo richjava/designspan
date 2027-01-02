@@ -101,7 +101,7 @@ Each usage of a component is a separate node. Nodes that refer to the same compo
 
 An uncertain node has no confirmed component definition, so its preview is unavailable until a later discovery or a harness can resolve it.
 
-The service refreshes when the design line changes. A page or component the agent creates appears in the model on that refresh, once the new route exists or the new component is used from a parent. While the cockpit is open it watches the host project's working tree and source branch, brings outside changes into the design line, and refreshes the architecture and previews. A refresh that drops a node records that removal in the architecture warnings.
+The service refreshes when the design line changes. A page or component the agent creates appears in the model on that refresh, once the new route exists or the new component is used from a parent. While the cockpit is open it watches the host project's working tree and source branch, brings outside changes into the design line, and refreshes the architecture and previews. The host write from Apply is not treated as an outside change when the committed tree matches the design already shown. A refresh that drops a node records that removal in the architecture warnings.
 
 ### 5.2 Variation service
 
@@ -200,7 +200,7 @@ Running a Next.js dev server for every variation would be slow and use a lot of 
 - Captures are cached by commit, node, context, viewport and state, so an unchanged preview is never rendered twice. Design-line cards stay on the default state. A variation capture uses the state recorded on that variation.
 - When the design line moves, the previous capture stays visible while the new one renders.
 - After a design-line change, a change register records foundation, component and helper files. Affected previews recapture: the nodes whose source changed, importers of those files, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. A foundation stylesheet recaptures rendered previews that use those tokens. Recapture of the hidden canvas waits until that view is shown.
-- If Apply moves the design line onto a commit whose tree matches the previous design, existing captures are retargeted to the new commit and nothing is recaptured.
+- If Apply moves the design line onto a commit whose tree matches the previous design, existing captures are retargeted to the new commit and nothing is recaptured. The architecture is not rediscovered, preview harnesses are not remounted, and the host write from Apply is not treated as an outside change.
 
 ### 8.2 Page previews
 

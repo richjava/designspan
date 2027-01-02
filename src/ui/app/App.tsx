@@ -95,10 +95,10 @@ export function App() {
     if (!state.design) return;
     const moved = revision.current !== undefined && revision.current !== state.design.revision;
     revision.current = state.design.revision;
-    if (moved) previewsRef.current?.reset(state.previews);
+    if (moved && state.architecture) previewsRef.current?.reset(state.previews);
     else previewsRef.current?.merge(state.previews);
     if (state.architecture) {
-      setModel(state.architecture);
+      setModel((prev) => (prev && sameArchitecture(prev, state.architecture!) ? prev : state.architecture!));
       setSelected((id) => {
         if (!id || state.architecture!.nodes[id] || isDesignSystemId(id)) return id;
         return state.design?.variations.some((item) => variationKey(item.id) === id) ? id : null;
@@ -823,4 +823,8 @@ export function App() {
 
 function Centered({ children }: { children: string }) {
   return <div className="flex h-full items-center justify-center text-text-muted">{children}</div>;
+}
+
+function sameArchitecture(left: ArchitectureModel, right: ArchitectureModel) {
+  return left.rootId === right.rootId && JSON.stringify(left.nodes) === JSON.stringify(right.nodes) && JSON.stringify(left.warnings) === JSON.stringify(right.warnings);
 }

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { previewKey } from "../../../core/previews/context";
 import type { PreviewState } from "../../../core/previews/types";
 import type { DesignSystemContainer, DesignSystemIcon, DesignSystemTokenValue, DesignSystemView } from "../../../core/design-system-types";
@@ -151,20 +151,33 @@ function ContainerCard({
 }
 
 function TokenTable({ container }: { container: DesignSystemContainer }) {
+  const type = container.path.includes("typography") || container.tokens.some((token) => token.category === "typography");
   return (
     <Table label={`${container.label} tokens`}>
       <TableHeader>
         <TableRow>
           <TableHead>Token</TableHead>
           <TableHead>Value</TableHead>
-          <TableHead>Specimen</TableHead>
+          {!type && <TableHead>Specimen</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {container.tokens.map((token) => (
+        {container.tokens.map((token) => type ? (
           <TableRow key={token.name}>
-            <TableCell className="font-mono text-caption">{token.name}</TableCell>
-            <TableCell className="font-mono text-caption">{token.status === "unavailable" ? "Unavailable" : token.value}</TableCell>
+            <TableCell colSpan={2}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="whitespace-nowrap font-mono text-caption">{token.name}</span>
+                <span className="whitespace-nowrap font-mono text-caption">{token.status === "unavailable" ? "Unavailable" : token.value}</span>
+              </div>
+              <div className="mt-1 overflow-x-auto">
+                <Specimen token={token} kind={container.path} />
+              </div>
+            </TableCell>
+          </TableRow>
+        ) : (
+          <TableRow key={token.name}>
+            <TableCell className="whitespace-nowrap font-mono text-caption">{token.name}</TableCell>
+            <TableCell className="whitespace-nowrap font-mono text-caption">{token.status === "unavailable" ? "Unavailable" : token.value}</TableCell>
             <TableCell>
               <Specimen token={token} kind={container.path} />
             </TableCell>
@@ -224,8 +237,8 @@ function Specimen({ token, kind }: { token: DesignSystemTokenValue; kind: string
   if (token.category === "color" || kind.endsWith("color")) {
     return <span className="inline-block size-6 rounded-control border border-border" style={{ background: token.value }} title={token.value} />;
   }
-  if (token.category === "typography" || kind.endsWith("typography")) {
-    return <span style={{ fontFamily: token.value.includes(",") || /serif|sans|mono/.test(token.value) ? token.value : undefined, fontSize: /px|rem|em/.test(token.value) ? token.value : undefined }}>Sample</span>;
+  if (token.category === "typography" || kind.endsWith("typography") || /typography|type|font/.test(kind)) {
+    return <span className={clsx("inline-block", /line-height|leading/.test(token.name) ? "whitespace-pre-line" : "whitespace-nowrap")} style={typographySpecimenStyle(token)}>{typographySpecimenText(token)}</span>;
   }
   if (token.category === "spacing" || kind.endsWith("spacing")) {
     return <span className="inline-block h-2 rounded-control bg-text-muted" style={{ width: token.value }} />;
@@ -240,6 +253,25 @@ function Specimen({ token, kind }: { token: DesignSystemTokenValue; kind: string
     return <span className="text-caption text-text-muted">{token.value}</span>;
   }
   return <span className="text-caption text-text-muted">{token.value}</span>;
+}
+
+function typographySpecimenStyle(token: DesignSystemTokenValue): CSSProperties {
+  const name = token.name.toLowerCase();
+  const value = token.value.trim();
+  if (/family|typeface/.test(name) || ((value.includes(",") || /serif|sans|mono/.test(value)) && !/^\d/.test(value))) {
+    return { fontFamily: value, fontSize: "1rem", lineHeight: 1.2 };
+  }
+  if (/weight/.test(name)) return { fontWeight: value, fontSize: "1rem", lineHeight: 1.2 };
+  if (/line-height|leading/.test(name)) return { fontSize: "1rem", lineHeight: value };
+  if (/letter-spacing|tracking/.test(name)) return { fontSize: "1rem", lineHeight: 1.2, letterSpacing: value };
+  if (/font-size|text-size|(^|--)text-/.test(name) || /^\d+(\.\d+)?(px|rem|em|%)$/.test(value)) {
+    return { fontSize: value, lineHeight: 1 };
+  }
+  return { fontSize: "1rem", lineHeight: 1.2 };
+}
+
+function typographySpecimenText(token: DesignSystemTokenValue) {
+  return /line-height|leading/.test(token.name.toLowerCase()) ? "Sample\nSample" : "Sample";
 }
 
 function HostIcon({ file, name, className }: { file: string; name?: string; className?: string }) {

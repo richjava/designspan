@@ -140,6 +140,13 @@ export class Cockpit {
     const previousRevision = this.shown;
     const previousModel = this.model;
     const revision = this.variations.line.current;
+    if (previousRevision && previousRevision !== revision && this.repo.tree(previousRevision) === this.repo.tree(revision)) {
+      this.shown = revision;
+      this.architectureDirty = false;
+      this.previews.retargetRevision(revision);
+      this.syncVariations();
+      return;
+    }
     if (previousRevision && previousRevision !== revision) prepareRenderWorkspace(this.repo, this.worktree, revision);
     this.shown = revision;
     this.readArchitecture(this.workspace, revision, previousRevision, previousModel);
@@ -227,7 +234,7 @@ export class Cockpit {
       this.pendingHost = false;
       this.variations.refresh();
       this.load();
-      this.emit("design", this.snapshot(true));
+      this.emit("design", this.snapshot());
       void this.maybeDiscover(false);
     } catch (error) {
       this.variations.warning = error instanceof Error ? error.message : String(error);
@@ -237,7 +244,7 @@ export class Cockpit {
     }
   }
 
-  snapshot(withArchitecture = false) {
+  snapshot(withArchitecture = this.architectureDirty) {
     const chat = this.requests.state();
     return {
       design: this.designState(),
@@ -465,8 +472,11 @@ export class Cockpit {
         v.retry(id);
         void this.requests.send({ message: "Retry this variation.", scope: variationKey(id) }).catch((error: Error) => this.emit("chat", { ...this.requests.state(), unavailable: error.message }));
         return {};
-      case "apply":
-        return v.apply({ includeUncommitted: !!body.includeUncommitted, target: body.target === "original" || body.target === "current" ? body.target : undefined });
+      case "apply": {
+        const result = v.apply({ includeUncommitted: !!body.includeUncommitted, target: body.target === "original" || body.target === "current" ? body.target : undefined });
+        if (result.status === "applied") this.hostStamp = this.stamp();
+        return result;
+      }
       case "details":
         return developerDetails(this.repo, this.store, this.variations, this.model, body.id ? String(body.id) : null);
       case "open-source": {

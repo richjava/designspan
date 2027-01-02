@@ -633,7 +633,7 @@ The developer can apply the design line to the source branch in one action. The 
 - That commit contains only the design changes. Uncommitted work that existed beforehand stays uncommitted.
 - If the source branch has moved on, the system reconciles the changes automatically where it can.
 - The cockpit shows when there are unapplied design changes.
-- After applying, existing previews stay in place when the applied design matches what was already shown.
+- After applying, existing previews stay in place when the applied design matches what was already shown. The canvas keeps its current cards and does not rediscover the architecture in that case.
 - If a repository hook rejects the commit, the cockpit shows the errors. When chat is available, it offers to have the agent fix them on the design line.
 
 ### REQ_066 --- Ask only when needed
@@ -696,7 +696,7 @@ The design system canvas shows nested labelled containers rather than a left-to-
 
 - **Foundations** and **Component library** always exist.
 - Empty containers stay visible and selectable. Clicking unoccupied space in a container selects it.
-- Foundations use tables where they fit, with token names and current values. Colour shows swatches. Type, spacing, corners and motion show the actual values.
+- Foundations use tables where they fit, with token names and current values. Colour shows swatches. Type, spacing, corners and motion show the actual values. A type specimen sits under its token name and value, uses that token's size, and stays inside its table row.
 - Iconography shows Tokens and Icons. Icons renders the actual icon images. When those icons have different sizes, Icons also shows a size table.
 - A design-system container being edited uses the same building treatment as an App node: shimmer, glow and a Building badge. Navigator marks that container Working.
 - Component library renders the real host components through preview harnesses.

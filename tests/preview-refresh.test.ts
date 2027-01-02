@@ -79,6 +79,43 @@ test("an unchanged design keeps existing captures when the revision moves", asyn
   await previews.close();
 });
 
+test("retargeting an unchanged revision keeps captures until a preview is rendered", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-preview-"));
+  dirs.push(root);
+  const cacheDir = path.join(root, "captures");
+  const workspace = path.join(root, "app");
+  fs.mkdirSync(cacheDir);
+  fs.mkdirSync(workspace);
+  let mounts = 0;
+  const adapter: FrameworkAdapter = {
+    id: "fake",
+    detect: () => ({ supported: true, version: "0" }),
+    routes: () => [],
+    startDev: async () => {
+      throw new Error("should not recapture");
+    },
+    mountPreviews: () => {
+      mounts++;
+    },
+    previewPath: (key) => `/${key}`,
+    captureStyles: "",
+    generatedFiles: [],
+  };
+  const home = writeCapture(cacheDir, "old", "page:/", "page:/");
+  const previews = new PreviewService({ adapter, workspace, cacheDir, onChange: () => {} });
+  previews.load(model, "old");
+  previews.request(["page:/"]);
+  expect(mounts).toBe(1);
+  previews.retargetRevision("applied");
+  expect(mounts).toBe(1);
+  expect(previews.all()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ nodeId: "page:/", status: "ready", image: home, revision: "applied" }),
+  ]));
+  previews.request(["page:/"]);
+  expect(mounts).toBe(2);
+  await previews.close();
+});
+
 test("the hidden canvas keeps a stale capture until that view is shown", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-preview-"));
   dirs.push(root);
