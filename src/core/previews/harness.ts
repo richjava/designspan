@@ -49,7 +49,8 @@ function sample(type: ts.Type, checker: ts.TypeChecker, depth: number): string |
   if (type.isUnion()) {
     const parts = type.types.filter((part) => !(part.flags & ts.TypeFlags.Undefined) && !(part.flags & ts.TypeFlags.Null));
     if (!parts.length) return type.types.some((part) => part.flags & ts.TypeFlags.Null) ? "null" : "undefined";
-    return sample(parts[0]!, checker, depth);
+    const literalPart = parts.find((part) => part.flags & (ts.TypeFlags.StringLiteral | ts.TypeFlags.NumberLiteral | ts.TypeFlags.BooleanLiteral));
+    return sample(literalPart ?? parts[0]!, checker, depth);
   }
   const props = type.getProperties().filter((prop) => !(prop.flags & ts.SymbolFlags.Optional));
   if (props.length || type.getProperties().length) {
@@ -63,6 +64,16 @@ function sample(type: ts.Type, checker: ts.TypeChecker, depth: number): string |
   }
   if (text === "any" || text === "unknown" || text === "object") return "{}";
   return null;
+}
+
+function nestedChildren(value: string) {
+  if (value.startsWith('"') && value.endsWith('"')) {
+    try {
+      const text = JSON.parse(value) as string;
+      if (!/[<>{}]/.test(text)) return text;
+    } catch {}
+  }
+  return `{${value}}`;
 }
 
 function propsFor(workspace: string, node: ArchitectureNode, checker: ts.TypeChecker, program: ts.Program) {
@@ -95,16 +106,18 @@ function propsFor(workspace: string, node: ArchitectureNode, checker: ts.TypeChe
     if (fn) found = checker.getSignatureFromDeclaration(fn);
   }
   const param = found?.parameters[0];
-  if (!param) return "";
+  if (!param) return { attrs: "", children: null as string | null };
   const type = checker.getTypeOfSymbol(param);
   const fields: string[] = [];
+  let children: string | null = null;
   for (const prop of type.getProperties()) {
     if (prop.flags & ts.SymbolFlags.Optional) continue;
     const value = sample(checker.getTypeOfSymbol(prop), checker, 0);
     if (value == null) return null;
-    fields.push(`${prop.name}={${value}}`);
+    if (prop.name === "children") children = nestedChildren(value);
+    else fields.push(`${prop.name}={${value}}`);
   }
-  return fields.join(" ");
+  return { attrs: fields.join(" "), children };
 }
 
 export function harnessSource(workspace: string, node: ArchitectureNode, checker: ts.TypeChecker, program: ts.Program) {
@@ -115,7 +128,9 @@ export function harnessSource(workspace: string, node: ArchitectureNode, checker
   if (props == null) return null;
   const spec = JSON.stringify(importPath(path.join(workspace, file), workspace, def.source.file));
   const named = def.exportName === "default" ? `import Target from ${spec};` : `import { ${def.exportName} as Target } from ${spec};`;
-  return `${GENERATED_HARNESS}\n${named}\n\nexport default function Preview() {\n  return <Target ${props}/>;\n}\n`;
+  const open = props.attrs ? `<Target ${props.attrs}` : "<Target";
+  const body = props.children == null ? `${open}/>` : `${open}>${props.children}</Target>`;
+  return `${GENERATED_HARNESS}\n${named}\n\nexport default function Preview() {\n  return ${body};\n}\n`;
 }
 
 export function ensureGeneratedHarnesses(workspace: string, model: ArchitectureModel) {

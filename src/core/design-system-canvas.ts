@@ -57,7 +57,7 @@ export const DESIGN_SYSTEM_SETUP_MESSAGE =
   "Populate every node of the host design system. Write `.cockpit/design-system.json` with Foundations and the Component library. Keep the default Foundations containers: Colour, Typography, Grid and layout, Spacing, Corners, Iconography and Motion. Iconography has Tokens and Icons. Add nested containers when the system is richer. Name source files and token names on every Foundations container that has them. List icon files on Iconography › Icons. Populate the Component library with every component the app uses, one entry per definition, including used primitives that stay off the App tree, and keep unused library components. Write a specimen or preview harness for every library component. Do not leave the Component library empty or limited to unused primitives. Do not change product UI. Set setup to ready when every node is populated.";
 
 export const DESIGN_SYSTEM_REFRESH_MESSAGE =
-  "Design-system files changed. Inspect the host design system again and update `.cockpit/design-system.json` so every node stays populated. Keep the default Foundations containers, with source files and token names. Keep Iconography › Tokens and Iconography › Icons. Keep the Component library aligned with components the app uses, keep unused library components, and write any missing specimens. Do not change product UI.";
+  "Design-system files changed. Inspect the host design system again and update `.cockpit/design-system.json` so every node stays populated. Keep the default Foundations containers, with source files and token names. Keep Iconography › Tokens and Iconography › Icons. Keep the Component library aligned with components the app uses, and write any missing specimens. Do not add unused library components that are not already in the configuration. Do not change product UI.";
 
 export function designSystemConfigPath(dir: string) {
   return path.join(cockpitDir(dir), DESIGN_SYSTEM_FILE);
@@ -314,7 +314,9 @@ function mergeLibraryComponents(dir: string, config: DesignSystemConfig, used: R
     const existing = byKey.get(key);
     byKey.set(key, existing ? { ...existing, ...item, files: item.files ?? existing.files, specimen: item.specimen ?? existing.specimen } : item);
   }
-  for (const item of discovered) add(item);
+  if (config.setup !== "ready") {
+    for (const item of discovered) add(item);
+  }
   const usedKeys = new Set(used.map((item) => componentKey(item.source, item.exportName)));
   const seenIds = new Set<string>();
   return [...byKey.values()]

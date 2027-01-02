@@ -5,6 +5,7 @@ import type { ArchitectureModel } from "../../core/architecture/types";
 import type { ChatState } from "../../agents/contract/types";
 import { previewKey, type PreviewContext } from "../../core/previews/context";
 import { DEFAULT_VIEWPORT, type ViewportSize } from "../../core/previews/viewport";
+import { fixApplyFailureMessage } from "../../core/apply-failure";
 import { variationKey, type ApplyOptions, type ApplyResult, type DesignState, type RevisionHistory, type VariationView } from "../../core/variations/types";
 import { nodeStateLabel } from "../../core/variations/states";
 import { ApplyDialog, type ApplyPrompt } from "../components/ApplyDialog";
@@ -521,8 +522,20 @@ export function App() {
     if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
   };
 
+  const fixCommit = async (message: string) => {
+    setPrompt(null);
+    const collapsed = document.getElementById("chat-panel")?.hasAttribute("data-collapsed") || panels.isCollapsed("chat-panel");
+    if (collapsed) {
+      panels.expand("chat-panel");
+      syncSidebars();
+    }
+    const next = await api.chat({ message: fixApplyFailureMessage(message), scope: null });
+    receive(next);
+    if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
+  };
+
   return (
-    <div className="relative flex h-full flex-col">
+    <div className="relative flex h-full flex-col overflow-hidden">
       <nav aria-label="Skip" className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:top-topbar focus-within:left-2 focus-within:z-50 focus-within:flex focus-within:gap-1 focus-within:rounded-card focus-within:border focus-within:border-border focus-within:bg-surface focus-within:p-1">
         {([
           ["architecture", "Navigator"],
@@ -689,6 +702,7 @@ export function App() {
           void actions.choose(opened.id);
         } : undefined}
         onOpenSource={!historyCapture && open && model.nodes[openNodeId ?? ""]?.definition ? () => void act("open-source", { id: selected }) : undefined}
+        sourcePath={model.nodes[openNodeId ?? ""]?.definition?.source.file}
         onRetry={(id) => retry(id, previewContext, previewViewport)}
         onFix={chat?.available === false ? undefined : fixPreview}
       />
@@ -800,7 +814,7 @@ export function App() {
           onClose={() => setDeveloper(false)}
         />
       )}
-      <ApplyDialog prompt={prompt?.result ?? null} onClose={() => setPrompt(null)} onApply={apply} />
+      <ApplyDialog prompt={prompt?.result ?? null} onClose={() => setPrompt(null)} onApply={apply} onFix={chat?.available === false ? undefined : fixCommit} />
       <ShortcutSheet open={shortcuts} onClose={closeShortcuts} />
       <Toasts />
     </div>

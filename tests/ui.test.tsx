@@ -169,6 +169,57 @@ test("variations can be chosen and the design applied", async () => {
   cleanup();
 });
 
+test("a failed commit lists hook errors and can ask the agent to fix them", async () => {
+  cleanup();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const hook = [
+    "[FAILED] eslint --fix .cockpit/previews/AdminLayout.tsx",
+    "/tmp/apply/.cockpit/previews/components-layout-AdminLayout-tsx-AdminLayout.tsx",
+    "  8:15  error  Do not pass children as props. Instead, nest children between the opening and closing tags  react/no-children-prop",
+    "husky - pre-commit script failed (code 1)",
+  ].join("\n");
+  const calls: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url === "/api/chat") calls.push(JSON.parse(String(init.body)));
+    if (url === "/api/design/apply") {
+      return new Response(JSON.stringify({
+        name: "demo",
+        architecture,
+        previews: [],
+        design: { branch: "main", revision: "r", pending: 1, history: { canUndo: true, canRedo: false }, variations: [], editing: [] },
+        chat: { available: true, running: false, messages: [] },
+        result: { status: "failed", message: hook },
+      }));
+    }
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      previews: [],
+      design: { branch: "main", revision: "r", pending: 1, history: { canUndo: true, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: /Commit/ }));
+  expect(await screen.findByText("The project's commit hook reported these errors.")).toBeTruthy();
+  expect(screen.getByText(/components-layout-AdminLayout-tsx-AdminLayout.tsx:8/)).toBeTruthy();
+  expect(screen.queryByText(/eslint --fix/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Fix errors" }));
+  await waitFor(() => expect(calls).toHaveLength(1));
+  expect(calls[0]).toMatchObject({ scope: null });
+  expect(String((calls[0] as { message: string }).message)).toContain(".cockpit/previews/components-layout-AdminLayout-tsx-AdminLayout.tsx:8");
+  expect(String((calls[0] as { message: string }).message)).not.toContain("eslint --fix");
+  cleanup();
+});
+
 test("chat sends a scoped design request", async () => {
   cleanup();
   const architecture = {
@@ -461,6 +512,7 @@ test("an enlarged variation can be chosen from the preview", async () => {
       ],
       design,
       chat: { available: true, running: false, messages: [] },
+      result: action === "choose" ? {} : undefined,
     }));
   });
   const { App } = await import("../src/ui/app/App");
@@ -480,7 +532,7 @@ test("an enlarged variation can be chosen from the preview", async () => {
   fireEvent.click(within(overlay).getByRole("button", { name: "Choose A: Compact" }));
   await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")).toBeNull());
   await waitFor(() => expect(calls).toContainEqual(["choose", { id: "v1" }]));
-  expect(await screen.findByText("Chose A: Compact")).toBeTruthy();
+  expect((await screen.findAllByText("Chose A: Compact")).length).toBeGreaterThan(0);
   cleanup();
   localStorage.clear();
 });
@@ -1300,7 +1352,10 @@ test("developer details stay closed until asked, then show source, branches and 
   fireEvent.click(screen.getByRole("button", { name: "Close developer details" }));
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Developer details" })).toBeNull());
   fireEvent.click(await screen.findByRole("button", { name: "Enlarge Home › Card" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Source Card" }));
+  const source = await screen.findByRole("button", { name: "Source Card" });
+  expect(source.querySelector("svg")).toBeTruthy();
+  expect(document.body.textContent).toContain("card.tsx");
+  fireEvent.click(source);
   await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["open-source", { id: "card" }]])));
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Developer details" })).toBeNull());

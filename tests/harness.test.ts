@@ -38,6 +38,39 @@ describe("generated harnesses", () => {
     expect(headerSource).toContain("title=");
     expect(cardSource).toContain("stat=");
     expect(cardSource).toContain('"label":');
+    expect(headerSource).not.toContain("children=");
+    expect(cardSource).not.toContain("children=");
+  });
+
+  it("nests required children and samples a status union", () => {
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-harness-children-")));
+    for (const name of fs.readdirSync(fixture)) {
+      if (name === "node_modules" || name === ".next" || name === ".cockpit") continue;
+      fs.cpSync(path.join(fixture, name), path.join(dir, name), { recursive: true });
+    }
+    linkDirectory(path.join(fixture, "node_modules"), path.join(dir, "node_modules"));
+    fs.writeFileSync(
+      path.join(dir, "components/banner.tsx"),
+      `export function Banner({ title, children }: { title: string; children: React.ReactNode }) {\n  return <div>{title}{children}</div>;\n}\n`,
+    );
+    fs.writeFileSync(
+      path.join(dir, "components/status.tsx"),
+      `type Status = "pending" | "verified";\nexport function StatusCard({ status }: { status: Status }) {\n  return <p>{status}</p>;\n}\n`,
+    );
+    fs.writeFileSync(
+      path.join(dir, "app/page.tsx"),
+      `import { Header } from "@/components/header";\nimport { Banner } from "@/components/banner";\nimport { StatusCard } from "@/components/status";\nimport { Statistics } from "@/components/statistics";\nimport { ProjectList } from "@/components/project-list";\nexport default function DashboardPage() {\n  return (\n    <>\n      <Header title="Dashboard" />\n      <Banner title="Hello">Hi</Banner>\n      <StatusCard status="pending" />\n      <Statistics />\n      <ProjectList />\n    </>\n  );\n}\n`,
+    );
+    const model = discoverArchitecture(dir, nextjs);
+    ensureGeneratedHarnesses(dir, model);
+    const banner = Object.values(model.nodes).find((node) => node.name === "Banner")!;
+    const status = Object.values(model.nodes).find((node) => node.name === "StatusCard")!;
+    const bannerSource = fs.readFileSync(path.join(dir, harnessFor(dir, banner)!), "utf8");
+    const statusSource = fs.readFileSync(path.join(dir, harnessFor(dir, status)!), "utf8");
+    expect(bannerSource).toContain("title=");
+    expect(bannerSource).toContain(">Sample</Target>");
+    expect(bannerSource).not.toContain("children=");
+    expect(statusSource).toContain('status={"pending"}');
   });
 
   it("writes sample props for a forwardRef component", () => {

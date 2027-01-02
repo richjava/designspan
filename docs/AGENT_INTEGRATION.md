@@ -38,10 +38,11 @@ The cockpit gives the agent a fixed set of instructions covering:
 - How to create a page or component that does not exist yet.
 - Changing a shared component definition by default, or one usage when the designer asks.
 - Confirming, hiding or reparenting an uncertain relationship.
-- How to write preview harnesses.
+- How to write preview harnesses that pass the host project's lint, including nested children and escaped JSX text.
 - Inspecting the design-system files named by `get_context`, then respecting that design system, and focusing on the default state unless the request names another state.
 - Reading `.cockpit/design-system.json`, staying inside a selected design-system container, creating tokens and specimens for an empty Foundations container, keeping product behaviour on the App canvas or Component library, asking when a Foundations request needs product UI, writing supporting specimens in the host design, and asking before changing product UI the designer did not request.
-- Setup discovery: when configuration is missing, populate every node of the design system. Write the configuration, name Foundations source files and tokens, keep Iconography as Tokens and Icons, fill the Component library from components the app uses, including used primitives, keep unused library components, write a specimen for every library component, and leave pages and layouts on the App canvas.
+- Setup discovery: when configuration is missing, populate every node of the design system. Write the configuration, name Foundations source files and tokens, keep Iconography as Tokens and Icons, fill the Component library from components the app uses, including used primitives, keep unused library components, write a specimen for every library component that passes the host project's lint, and leave pages and layouts on the App canvas.
+- Removing unused library components: when the designer asks, remove every library entry marked unused, including primitive pieces that only a kept parent uses, delete their specimens, leave the source files in the codebase, and do not add those unused entries back.
 - Following exploration constraints on the request, such as layout, density and the aspects that may change.
 - Implementing a named secondary state while keeping the default state intact.
 - Keeping replies short.

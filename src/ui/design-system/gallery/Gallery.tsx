@@ -185,7 +185,7 @@ function Samples({ theme }: { theme: string }) {
 
 export function Gallery() {
   return (
-    <div className="grid min-h-full grid-cols-2">
+    <div className="grid h-full min-h-0 grid-cols-2 overflow-auto">
       <Preferences preferences={[light]}><Samples theme="Light" /></Preferences>
       <Preferences preferences={[dark]}><Samples theme="Dark" /></Preferences>
     </div>

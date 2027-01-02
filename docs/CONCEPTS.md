@@ -28,7 +28,7 @@ Where a term is easy to confuse with another, the entry says how they differ.
 | **Design system canvas** | The cockpit view that shows the host design system as nested containers of foundations and library components. It is separate from the application architecture canvas. |
 | **Design system container** | A labelled group on the design system canvas, such as Foundations, Colour, or a library component. Any container can be selected, including an empty one. |
 | **Foundations** | The design-system containers for colour, typography, grid and layout, spacing, corners, iconography and motion. Iconography holds Tokens and Icons. Missing pieces stay visible so they can be created. |
-| **Component library** | The design-system containers for reusable host components and their specimens. The library leads with components the app uses, one entry per definition, including used primitives that stay off the application architecture tree. Unused library components stay visible and are marked Unused. Pages and layouts stay on the App canvas. |
+| **Component library** | The design-system containers for reusable host components and their specimens. The library leads with components the app uses, one entry per definition, including used primitives that stay off the application architecture tree. Unused library components stay visible and are marked Unused until they are removed from the library. Pages and layouts stay on the App canvas. |
 | **Design system configuration** | The committed `.cockpit/design-system.json` file that names the container tree, source files, token names and library components. Setup populates every node in that tree. The host code remains the source of the values. |
 
 ## 3. Architecture

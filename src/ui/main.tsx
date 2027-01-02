@@ -11,7 +11,7 @@ const gallery = import.meta.env.DEV && location.pathname === "/gallery";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Preferences preferences={[colorScheme]} className="h-full">
+    <Preferences preferences={[colorScheme]} className="h-full overflow-hidden">
       {gallery ? <Gallery /> : <App />}
     </Preferences>
   </StrictMode>,

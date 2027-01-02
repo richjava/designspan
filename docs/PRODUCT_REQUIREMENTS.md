@@ -146,6 +146,7 @@ A selected component node can be rendered on its own.
 
 - A preview harness supplies props, fixtures and required providers.
 - The cockpit generates a harness when a component needs props and none exists.
+- A generated harness nests required children and uses sample values from the component types.
 - The agent can create or update a harness for a node.
 - An isolated component preview uses the same viewport as a page. Canvas cards use the desktop viewport, and the capture is cropped to the visible component.
 
@@ -256,6 +257,7 @@ The designer can enlarge a node or variation preview for closer inspection.
 - The enlarged preview leaves Navigator and Chat available.
 - Component library nodes enlarge the same way as App nodes.
 - An enlarged variation shows **Choose**. Choosing from that preview closes it and then chooses the variation.
+- **Source** on the enlarged preview has a code icon. Hovering it shows the source file path in the project.
 
 ### REQ_025 --- Compare variations side by side
 **WITHDRAWN · S2 · PP_005**
@@ -632,6 +634,7 @@ The developer can apply the design line to the source branch in one action. The 
 - If the source branch has moved on, the system reconciles the changes automatically where it can.
 - The cockpit shows when there are unapplied design changes.
 - After applying, existing previews stay in place when the applied design matches what was already shown.
+- If a repository hook rejects the commit, the cockpit shows the errors. When chat is available, it offers to have the agent fix them on the design line.
 
 ### REQ_066 --- Ask only when needed
 **Must · MVP · PP_006, PP_015**
@@ -698,7 +701,7 @@ The design system canvas shows nested labelled containers rather than a left-to-
 - A design-system container being edited uses the same building treatment as an App node: shimmer, glow and a Building badge. Navigator marks that container Working.
 - Component library renders the real host components through preview harnesses.
 - A selected library component shows **Enlarge**. Hovering another library component shows **Enlarge** on that card only. The enlarged preview matches App: live view, viewport size, Navigator and Chat stay available, choosing another library component updates it, and Escape closes it.
-- The library leads with components the app uses, one entry per definition. Used `components/ui` primitives stay in the library even when the App tree hides them. Unused library components remain and are marked Unused. Pages and layouts stay off the library.
+- The library leads with components the app uses, one entry per definition. Used `components/ui` primitives stay in the library even when the App tree hides them. Unused library components that remain in the configuration are marked Unused. A request to remove unused library components removes every unused-marked entry, including primitive pieces that only a kept parent uses, and a later load does not put them back. Pages and layouts stay off the library.
 - If a token or component cannot be shown, it is marked unavailable or partial.
 - Cockpit chrome uses the cockpit design system. Host tokens never style the cockpit.
 
@@ -710,8 +713,8 @@ The cockpit discovers the host design system when configuration is missing, then
 - On first start, if the configuration is missing and chat is available, the agent inspects the host design system, writes the configuration and writes any specimens needed to show it. Setup populates every node, including Foundations tokens and the full Component library.
 - The cockpit seeds that configuration with default Foundations containers, discovered token names, and the Component library before or while setup runs.
 - If the agent is unavailable, the cockpit writes the default Foundations skeleton with discovered tokens and the full Component library, including components the app uses and unused entries found under `components/ui` and `design-system`.
-- Setup and a library populate request start from components the app uses, keep unused library components, and write specimens for those definitions. Setup does not leave the Component library for a later request.
-- A later load writes any still-missing used library components into the configuration.
+- Setup and a library populate request start from components the app uses, keep unused library components, and write specimens for those definitions. Those specimens pass the host project's lint. Setup does not leave the Component library for a later request.
+- A later load writes any still-missing used library components into the configuration. It does not restore unused library components that were removed from the configuration.
 - Later loads reread token values and component previews from code. A full agent pass does not run on every page load.
 - Discovery runs again when design-system files change or the designer asks to refresh the system.
 

@@ -1,3 +1,4 @@
+import { canFixApplyFailure, summarizeApplyFailure } from "../../core/apply-failure";
 import type { ApplyOptions, ApplyResult } from "../../core/variations/types";
 import { Button, Dialog } from "../design-system";
 
@@ -18,7 +19,9 @@ function Files({ files }: { files: string[] }) {
   );
 }
 
-export function ApplyDialog({ prompt, onClose, onApply }: { prompt: ApplyPrompt | null; onClose: () => void; onApply: (options: ApplyOptions) => Promise<void> }) {
+export function ApplyDialog({ prompt, onClose, onApply, onFix }: { prompt: ApplyPrompt | null; onClose: () => void; onApply: (options: ApplyOptions) => Promise<void>; onFix?: (message: string) => Promise<void> }) {
+  const failure = prompt?.status === "failed" ? summarizeApplyFailure(prompt.message) : null;
+  const showFix = !!(onFix && prompt?.status === "failed" && canFixApplyFailure(prompt.message));
   return (
     <Dialog open={!!prompt} onClose={onClose} title={prompt ? titles[prompt.status] : ""}>
       {prompt?.status === "overlap" && (
@@ -48,10 +51,26 @@ export function ApplyDialog({ prompt, onClose, onApply }: { prompt: ApplyPrompt 
           <div className="flex justify-end"><Button onClick={onClose}>OK</Button></div>
         </>
       )}
-      {prompt?.status === "failed" && (
+      {prompt?.status === "failed" && failure && (
         <>
-          <pre className="max-h-64 overflow-auto rounded-control bg-surface-hover p-2 font-mono text-caption whitespace-pre-wrap">{prompt.message}</pre>
-          <div className="flex justify-end"><Button onClick={onClose}>OK</Button></div>
+          {failure.issues.length ? (
+            <>
+              <p>The project's commit hook reported these errors.</p>
+              <ul className="max-h-64 overflow-auto rounded-control bg-surface-hover p-2 font-mono text-caption">
+                {failure.issues.map((issue) => (
+                  <li key={`${issue.file}:${issue.line}:${issue.rule}:${issue.message}`}>
+                    {issue.file}{issue.line ? `:${issue.line}` : ""}{issue.rule ? `  ${issue.rule}` : ""}{"  "}{issue.message}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <pre className="max-h-64 overflow-auto rounded-control bg-surface-hover p-2 font-mono text-caption whitespace-pre-wrap">{failure.text}</pre>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>OK</Button>
+            {showFix && <Button variant="primary" onClick={() => onFix!(prompt.message)}>Fix errors</Button>}
+          </div>
         </>
       )}
     </Dialog>

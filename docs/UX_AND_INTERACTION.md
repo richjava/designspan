@@ -45,7 +45,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 | **Canvas** | The visual tree on App, or nested design-system containers on Design system. The main working area. |
 | **Chat** | Conversation with the agent, scoped to the selection on the active view. The collapse control sits on the left of the header. The rail control expands it again. |
 
-The layout is designed for desktop screens.
+The layout is designed for desktop screens. Navigator, Canvas and Chat scroll inside their panes. The cockpit page itself does not scroll.
 
 ## 4. Starting up
 
@@ -130,7 +130,7 @@ Variations are stacked below their node, visually distinct from child components
 - The viewport size can be changed among Desktop, Tablet and Mobile. The size is shown with the preview.
 - When a variation was created for a secondary state, the card capture uses that state, and the enlarged preview names it.
 - An enlarged variation shows **Choose**. Clicking it closes the enlarged preview and chooses that variation.
-- **Source** on the enlarged preview opens the selected node's source file in the editor.
+- **Source** on the enlarged preview opens the selected node's source file in the editor. The button has a code icon, and hovering it shows the file path in the project.
 
 ## 5.6 Design system canvas
 
@@ -145,7 +145,7 @@ Variations are stacked below their node, visually distinct from child components
 - Foundations use tables where they fit. Colour shows swatches. Type shows specimens. Spacing, corners and motion show the actual values.
 - Iconography › Tokens lists icon tokens. Iconography › Icons shows the actual icon images in the cockpit text colour, and a size table when those icons have different sizes.
 - A container the agent is working on uses the same building treatment as an App node: shimmer, glow and a **Building** badge. Navigator marks that container Working.
-- Component library renders the real host components. It leads with components the app uses. Unused library components stay visible and are marked Unused on the canvas, in Navigator and in search.
+- Component library renders the real host components. It leads with components the app uses. Unused library components that remain in the library are marked Unused on the canvas, in Navigator and in search. A request to remove unused components takes every unused-marked entry out of the library, including primitive pieces that only a kept parent uses, and a later load does not put them back.
 - A selected library component shows **Enlarge**. Hovering another library component shows **Enlarge** on that card only. **Enlarge**, double-clicking the card, or pressing Space opens the same enlarged preview as App, with Navigator and Chat still available. Choosing another library component updates the preview. Escape closes it.
 - A token or component that cannot be shown is marked unavailable or partial.
 - Selecting a container sets chat scope, for example `Design system › Foundations › Motion`.
@@ -329,6 +329,7 @@ A variation that changes shared tokens or design-system components carries a lab
 - If the design builds on uncommitted work, the cockpit lists those files and offers to include them in the same commit.
 - If a different branch is checked out, the cockpit asks which branch should receive the design.
 - After applying, undo starts again from the applied design. Existing previews stay in place when the applied design matches what was already on the canvas.
+- If a repository hook rejects the commit, nothing is applied. The dialog lists the errors. **Fix errors** sends those errors to the agent on the design line. The designer reviews the result and commits again. When chat is unavailable, the dialog still shows the errors.
 
 ## 11. Problems and interruptions
 
@@ -337,6 +338,7 @@ A variation that changes shared tokens or design-system components carries a lab
 | Situation | Behaviour |
 |---|---|
 | Preview unavailable | The card says why and offers to have the agent fix the preview. A component that needs props gets a generated harness first. A component that rendered nothing, or only visually hidden content, states that reason. |
+| Commit hook failed | The dialog lists the hook errors and offers **Fix errors**, which asks the agent to correct them on the design line. |
 | Variation failed | The card offers Retry or Discard. Other work continues. |
 | Out-of-scope changes remain | After the agent has had one chance to correct them, the card carries a label listing what else changed. |
 | A variation changes the design system | The card carries a **Design system** label, and chat lists the files when that variation is selected. |

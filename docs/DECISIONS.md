@@ -351,7 +351,7 @@ This is the record of significant product and technical decisions. New decisions
 - **Decision:** When a component needs props and has no harness, the cockpit writes a generated harness with sample values derived from the TypeScript types. Generated harnesses stay in the render workspace and are not saved as a design revision. A harness written by the agent or designer is kept.
 - **Reason:** Stage 2 completes REQ_012 so isolated previews appear without asking the agent first.
 - **Alternatives:** Asking the agent to write every missing harness; rendering with empty props and hoping it works.
-- **Consequences:** Complex props or missing providers can still fail, and Fix preview remains available. Generated sample content is representative rather than copied from the page.
+- **Consequences:** Complex props or missing providers can still fail, and Fix preview remains available. Generated sample content is representative rather than copied from the page. DEC_093 nests required children in those generated harnesses.
 
 ## DEC_039 --- Theme control matches other top-bar icons
 
@@ -753,10 +753,10 @@ This is the record of significant product and technical decisions. New decisions
 
 **Date:** 2 January 2027 · **Status:** Accepted
 
-- **Decision:** The Component library represents reusable host definitions, starting with components the app uses. Used primitives that stay off the App tree still appear in the library. Unused library components remain and are marked Unused. Pages and layouts stay on the App canvas. Setup and populate start from used app components. The cockpit merges used definitions on load so an existing configuration still shows them.
+- **Decision:** The Component library represents reusable host definitions, starting with components the app uses. Used primitives that stay off the App tree still appear in the library. Unused library components remain and are marked Unused until the designer asks to remove them. Pages and layouts stay on the App canvas. Setup and populate start from used app components. The cockpit merges used definitions on load so an existing configuration still shows them. A later load does not put unused entries back after they have been removed from the configuration.
 - **Reason:** After populate, the fixture library listed unused primitives and omitted the product components the App tree already showed. The library is useful when it matches what the app actually uses.
 - **Alternatives:** Keep the library as `components/ui` only; copy the App tree onto the library, including pages and layouts.
-- **Consequences:** Header, Sidebar and other used product components appear in the library. Button stays if it is in the library, marked Unused until the app uses it. App and library still share source on the design line.
+- **Consequences:** Header, Sidebar and other used product components appear in the library. Button stays if it is in the library, marked Unused until the app uses it. After a request such as "Remove all unused components", those unused entries stay out of Navigator and the canvas, including after a refresh. App and library still share source on the design line.
 
 ## DEC_084 --- Setup populates every design-system node
 
@@ -829,3 +829,21 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Host icons are often dark strokes, which disappear on a dark canvas. The previous developer panel pushed the workspace up and mixed files, diffs and branch names without labels. Source is more useful while inspecting a preview.
 - **Alternatives:** Invert icons only in dark mode; keep Developer details in the document flow; keep Source in the developer panel.
 - **Consequences:** Multicolour host icons render as a single-colour silhouette on the Icons node. Branches does not record recently visited branches. Restore from Logs uses the same revision restore as chat History.
+
+## DEC_092 --- Source shows its path, and the cockpit itself does not scroll
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** The enlarged preview **Source** button has a code icon and, on hover, shows the project file path. Navigator, Chat and the canvas keep their own vertical scroll. The cockpit page itself does not scroll.
+- **Reason:** The designer needs to see which file Source will open. An extra page scrollbar appears beside the pane scrollbars and moves the whole cockpit.
+- **Alternatives:** Keep Source as a text-only button; leave document overflow visible.
+- **Consequences:** Hovering Source names the file. Sidebars and canvas still scroll when their content is taller than the pane.
+
+## DEC_093 --- Generated harnesses nest children, and a failed Commit can ask the agent to fix hook errors
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** A generated harness nests required `children` and prefers a literal sample for a union of literals. Specimens and harnesses written by the agent must pass the host project's lint. If a repository hook rejects Commit, the dialog lists the errors and **Fix errors** sends them to the agent on the design line. The designer commits again after reviewing the fix.
+- **Reason:** Host projects lint committed preview files. Passing `children` as a prop, and showing the full husky log, blocked Commit without a next step the designer could take in the cockpit.
+- **Alternatives:** Omit generated harnesses from the commit; skip the host hooks; leave the designer to copy the hook log into chat.
+- **Consequences:** Existing generated harnesses are rewritten on the next preview load. Agent-written specimens stay until the agent or designer changes them. Chat remains unavailable as a hidden action when the agent is not connected. The source branch stays unchanged until a later successful Commit.

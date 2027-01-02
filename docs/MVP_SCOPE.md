@@ -82,7 +82,7 @@ These requirements are included with a reduced implementation. The remainder is 
 
 ## 5. Current work past the MVP loop
 
-The MVP loop is in place. The next work is a design system canvas beside the application canvas: REQ_070, REQ_071, REQ_072, REQ_073, REQ_074 and REQ_075. Setup populates every design-system node, including the Component library. The Component library leads with components the app uses and marks unused library items. Iconography holds Tokens and Icons. A design-system node being edited uses the same building treatment as an App node. History follows the selected design-system container. Component library nodes enlarge like App nodes. Chat remains the way that work gets done. A colour picker, other manual token edits, Figma export, and putting `components/ui` primitives on the architecture tree stay out of this slice.
+The MVP loop is in place. The next work is a design system canvas beside the application canvas: REQ_070, REQ_071, REQ_072, REQ_073, REQ_074 and REQ_075. Setup populates every design-system node, including the Component library. The Component library leads with components the app uses and marks unused library items that remain. A request to remove unused library components keeps those entries out. Iconography holds Tokens and Icons. A design-system node being edited uses the same building treatment as an App node. History follows the selected design-system container. Component library nodes enlarge like App nodes. Chat remains the way that work gets done. A colour picker, other manual token edits, Figma export, and putting `components/ui` primitives on the architecture tree stay out of this slice.
 
 ## 6. Deferred, not abandoned
 

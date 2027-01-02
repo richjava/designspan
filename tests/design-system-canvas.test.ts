@@ -173,6 +173,34 @@ test("an existing ready config is kept on later loads", () => {
   expect(ensureDesignSystemConfig(dir, { agentAvailable: false }).setup).toBe("ready");
 });
 
+test("a ready config that removed unused library components keeps them out on the next load", () => {
+  const dir = project({
+    "app/page.tsx": 'import { Header } from "@/components/header";\nexport default function Page() { return <Header />; }\n',
+    "components/header.tsx": "export function Header() { return null; }\n",
+    "components/ui/card.tsx": "export function Card() { return null; }\n",
+    "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "@/*": ["./*"] } } }),
+    ".cockpit/design-system.json": JSON.stringify({
+      version: 1,
+      setup: "ready",
+      roots: [
+        { id: "foundations", label: "Foundations", kind: "foundations", children: [] },
+        {
+          id: "library",
+          label: "Component library",
+          kind: "library",
+          children: [{ id: "library/header", label: "Header", kind: "component", source: "components/header.tsx", exportName: "Header" }],
+        },
+      ],
+    }),
+  });
+  const config = ensureDesignSystemConfig(dir, { agentAvailable: true });
+  expect(config.roots.find((root) => root.id === "library")?.children?.map((child) => child.label)).toEqual(["Header"]);
+  expect(readDesignSystemConfig(dir)?.roots.find((root) => root.id === "library")?.children?.map((child) => child.label)).toEqual(["Header"]);
+  const view = loadDesignSystemView(dir);
+  expect(findContainer(view, "ds:library/card")).toBeNull();
+  expect(flattenContainers(view).filter((item) => item.kind === "component").map((item) => item.label)).toEqual(["Header"]);
+});
+
 test("a ready config missing used library components is populated on the next load", () => {
   const dir = project({
     "app/page.tsx": 'import { Header } from "@/components/header";\nexport default function Page() { return <Header />; }\n',

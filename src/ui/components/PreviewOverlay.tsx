@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Code } from "lucide-react";
 import { useEffect, useState } from "react";
 import { availableContexts, type PreviewContext } from "../../core/previews/context";
 import type { ArchitectureModel } from "../../core/architecture/types";
@@ -26,13 +26,14 @@ interface Props {
   onClose: () => void;
   onChoose?: () => void;
   onOpenSource?: () => void;
+  sourcePath?: string;
   onRetry: (id: string) => Promise<void>;
   onFix?: (id: string) => Promise<void>;
 }
 
 const labels: Record<PreviewContext, string> = { isolated: "Isolated", parent: "Parent", page: "Page" };
 
-export function PreviewOverlay({ id, nodeId, title, model, context, viewport, preview, hint, captureOnly, chooseDisabled, onContext, onViewport, onClose, onChoose, onOpenSource, onRetry, onFix }: Props) {
+export function PreviewOverlay({ id, nodeId, title, model, context, viewport, preview, hint, captureOnly, chooseDisabled, onContext, onViewport, onClose, onChoose, onOpenSource, sourcePath, onRetry, onFix }: Props) {
   const contexts = nodeId ? availableContexts(model, nodeId) : [];
   const [live, setLive] = useState<LivePreview | null>(null);
   const [liveError, setLiveError] = useState<string>();
@@ -91,8 +92,8 @@ export function PreviewOverlay({ id, nodeId, title, model, context, viewport, pr
         {(onOpenSource || onChoose) && (
           <div className="ml-auto flex items-center gap-2">
             {onOpenSource && (
-              <Button variant="secondary" onClick={onOpenSource}>
-                Source <span className="sr-only">{title}</span>
+              <Button variant="secondary" tooltip={sourcePath} onClick={onOpenSource}>
+                <Code aria-hidden="true" /> Source <span className="sr-only">{title}</span>
               </Button>
             )}
             {onChoose && (

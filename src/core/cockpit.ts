@@ -365,7 +365,13 @@ export class Cockpit {
     const nextStamp = sourceStamp(this.workspace);
     const filesChanged = !!this.sourceStamp && this.sourceStamp !== nextStamp;
     this.sourceStamp = nextStamp;
-    if (this.model) Object.assign(this.model.nodes, withLibraryNodes(this.model, this.designSystem).nodes);
+    if (this.model) {
+      const library = withLibraryNodes(this.model, this.designSystem);
+      for (const id of Object.keys(this.model.nodes)) {
+        if (id.startsWith("ds:") && !library.nodes[id]) delete this.model.nodes[id];
+      }
+      Object.assign(this.model.nodes, library.nodes);
+    }
     if (filesChanged && this.designSystem.setup === "ready") this.discoveryQueued = true;
   }
 
