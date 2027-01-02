@@ -865,3 +865,21 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** Rediscovering a large architecture and remounting previews after Commit made the App view refresh even though the design on screen had not changed. REQ_065 already keeps previews when the applied design matches.
 - **Alternatives:** Recapture after every Commit; keep captures but still rebuild the canvas from a fresh architecture.
 - **Consequences:** Commit still writes the source branch, clears pending changes, and starts undo again from the applied design. The next capture or live preview remounts harnesses for the new revision.
+
+## DEC_096 --- Site shows the running design-line application
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** The cockpit gains a Site view beside App and Design system. The top-bar switch is **App / Design system / Site**. The header stays. Site shows the running design-line application in the canvas, starting at `/`, through the existing live preview proxy. Navigator and Chat stay. Choosing a page in Navigator opens that route. Site reloads when the design-line revision moves. The view is the current design, not a selected variation. Chat on Site keeps the request field, Send and Stop.
+- **Reason:** Designspan already starts the host Next.js app on the design line for captures and enlarged live previews. The designer asked to keep the header and see that running site under it, so the implementation can be used as a site rather than only as preview cards.
+- **Alternatives:** Open the design-line server in a separate browser tab; replace Navigator and Chat with a full-width site; show a selected variation as the Site.
+- **Consequences:** Site shares the design-line dev server with captures. Recapture of App and Design system waits while Site is shown. Variation review stays on App.
+
+## DEC_097 --- Site outlines the selected scope on the live page
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** On Site, the selected architecture node is outlined on the live design-line page with a 1px accent line that does not change layout. The cockpit marks nodes while the design-line Next.js server compiles the page, and the live preview proxy injects the highlight script into the framed site. Those markers and the injected script stay out of the design-line source and the developer's working tree. The outline uses the cockpit accent colour. Selecting Header outlines that Header. The application root and a node that is not on the shown page draw no outline.
+- **Reason:** The designer asked to see which scope Site is showing, for example Header, without changing the running layout or writing highlight markup into the app.
+- **Alternatives:** Draw the outline in the cockpit around the iframe; save marker attributes into the design-line source; outline with a CSS border that shifts layout.
+- **Consequences:** Site depends on the compile-time marks and the proxy script. The highlight overlay is redrawn when the page changes, without treating those overlay nodes as page changes. Captures still use the same design-line server. Apply and Commit do not include the markers.

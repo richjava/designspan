@@ -16,6 +16,7 @@ export interface PreviewApi {
   retry(id: string, context?: string, viewport?: string): void;
   imagePath(name: string): string | null;
   live?(id: string, context?: string): Promise<LivePreview>;
+  liveSite?(): Promise<LivePreview>;
   stopLive?(): void;
 }
 
@@ -32,7 +33,7 @@ export interface ServerOptions {
     continueChat?(): Promise<unknown> | unknown;
     unqueueChat?(id: string): Promise<unknown> | unknown;
     setSelection?(id: string | null): void;
-    setCanvasView?(view: "app" | "design-system"): void;
+    setCanvasView?(view: "app" | "site" | "design-system"): void;
     call?(name: string, args: Record<string, unknown>): Promise<unknown>;
     operations?(): AgentTool[];
     iconPath?(file: string): string | null;
@@ -126,7 +127,7 @@ export async function startServer(options: ServerOptions) {
         }
         if (route === "POST /api/view" && options.design?.setCanvasView) {
           const payload = await body(req);
-          options.design.setCanvasView(payload.view === "design-system" ? "design-system" : "app");
+          options.design.setCanvasView(payload.view === "design-system" || payload.view === "site" ? payload.view : "app");
           return json(200, { ok: true, previews: options.previews?.all() ?? [] });
         }
         if (route === "GET /api/project") {
@@ -172,6 +173,10 @@ export async function startServer(options: ServerOptions) {
           const { id, context } = await body(req);
           if (!options.previews?.live) return json(404, { error: "Not found" });
           return json(200, await options.previews.live(String(id), context ? String(context) : "isolated"));
+        }
+        if (route === "POST /api/site/live") {
+          if (!options.previews?.liveSite) return json(404, { error: "Not found" });
+          return json(200, await options.previews.liveSite());
         }
         if (route === "POST /api/previews/live/stop") {
           options.previews?.stopLive?.();

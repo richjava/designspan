@@ -48,3 +48,26 @@ it("lets a live preview be framed when the app denies framing", async () => {
   expect(live.headers.get("content-security-policy")).toBe("default-src 'self'");
   expect(live.headers.get("location")).toBe(`${proxy.url}/next`);
 });
+
+it("injects the Site highlight script into an HTML preview", async () => {
+  const app = http.createServer((req, res) => {
+    if (req.url === "/page") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<html><body><header>Hi</header></body></html>");
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+    res.end("plain");
+  });
+  await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+  stops.push(() => app.close());
+  const proxy = await startLiveProxy(`http://127.0.0.1:${(app.address() as AddressInfo).port}`);
+  stops.push(() => proxy.stop());
+
+  const html = await fetch(proxy.url + "/page");
+  expect(await html.text()).toContain("/__cockpit/site-highlight.js");
+  const script = await fetch(proxy.url + "/__cockpit/site-highlight.js");
+  expect(script.headers.get("content-type")).toContain("text/javascript");
+  expect(await script.text()).toContain("cockpit-site-scope");
+  expect(await (await fetch(proxy.url + "/plain")).text()).toBe("plain");
+});

@@ -102,6 +102,40 @@ it("initialises a project once", () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+it("returns the live Site URL and records the Site view", async () => {
+  const views: string[] = [];
+  const server = await startServer({
+    projectName: "demo",
+    uiDir: os.tmpdir(),
+    loadArchitecture: () => ({ rootId: "app", nodes: {}, warnings: [] }),
+    previews: {
+      all: () => [],
+      request: () => {},
+      retry: () => {},
+      imagePath: () => null,
+      liveSite: async () => ({ url: "http://127.0.0.1:3999/", revision: "r" }),
+    },
+    design: {
+      snapshot: () => ({ design: {}, previews: [] }),
+      action: () => null,
+      setCanvasView: (view) => {
+        views.push(view);
+      },
+    },
+  });
+  const base = `http://127.0.0.1:${server.port}`;
+  const auth = { authorization: `Bearer ${server.token}`, "content-type": "application/json" };
+  try {
+    const live = await fetch(`${base}/api/site/live`, { method: "POST", headers: auth });
+    expect(await live.json()).toEqual({ url: "http://127.0.0.1:3999/", revision: "r" });
+    const view = await fetch(`${base}/api/view`, { method: "POST", headers: auth, body: JSON.stringify({ view: "site" }) });
+    expect(await view.json()).toEqual({ ok: true, previews: [] });
+    expect(views).toEqual(["site"]);
+  } finally {
+    await server.close();
+  }
+});
+
 it("exposes agent operations to external callers with the MCP token", async () => {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const server = await startServer({

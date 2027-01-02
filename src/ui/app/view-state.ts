@@ -1,4 +1,4 @@
-export type CanvasView = "app" | "design-system";
+export type CanvasView = "app" | "site" | "design-system";
 
 export interface ViewState {
   expanded?: string[];
@@ -8,7 +8,7 @@ export interface ViewState {
 }
 
 export function savedCanvasView(value: unknown): CanvasView {
-  return value === "design-system" ? "design-system" : "app";
+  return value === "design-system" || value === "site" ? value : "app";
 }
 
 const key = (project: string) => `cockpit-view:${project}`;

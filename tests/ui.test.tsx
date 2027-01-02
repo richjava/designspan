@@ -1896,3 +1896,53 @@ test("the top bar shows Updating previews while captures refresh", async () => {
   expect(await screen.findByText("Updating previews")).toBeTruthy();
   cleanup();
 });
+
+test("Site shows the running design-line application under the header", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/", "page:/about"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", route: "/", children: [] },
+      "page:/about": { id: "page:/about", type: "page", name: "About", parentId: "app", route: "/about", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/view" || url === "/api/selection") return new Response(JSON.stringify({ ok: true, previews: [] }));
+    if (url === "/api/site/live") return new Response(JSON.stringify({ url: "http://127.0.0.1:3999/", revision: "r" }));
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      designSystem: fallbackDesignSystemView(),
+      previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+      design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  expect(screen.getAllByRole("radio").map((item) => item.textContent)).toEqual(["App", "Design system", "Site"]);
+  fireEvent.click(screen.getByRole("radio", { name: "Site" }));
+  const frame = await screen.findByTitle("Site");
+  expect(frame.getAttribute("src")).toBe("http://127.0.0.1:3999/");
+  expect(screen.getByRole("heading", { name: "demo" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Navigator" })).toBeTruthy();
+  expect(screen.getByRole("complementary", { name: "Chat" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Show 3 options" })).toBeNull();
+  fireEvent.click(screen.getByRole("treeitem", { name: "About" }));
+  await waitFor(() => expect(screen.getByTitle("Site").getAttribute("src")).toBe("http://127.0.0.1:3999/about"));
+  expect(JSON.parse(localStorage.getItem("cockpit-view:demo") ?? "{}").canvasView).toBe("site");
+  cleanup();
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  expect(screen.getByRole("radio", { name: "Site" }).getAttribute("aria-checked")).toBe("true");
+  expect(await screen.findByTitle("Site")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "App" }));
+  expect(await screen.findByRole("treeitem", { name: "Home, Unavailable" })).toBeTruthy();
+  cleanup();
+  localStorage.clear();
+});

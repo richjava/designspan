@@ -73,9 +73,10 @@ By default, a variation of a shared component changes the component definition a
 
 | Term | Definition |
 |---|---|
-| **Canvas** | The cockpit area that displays the visual tree of the application, or the nested containers of the design system. |
+| **Canvas** | The cockpit area that displays the visual tree of the application, the nested containers of the design system, or the running site. |
+| **Site view** | The cockpit view that shows the running design-line application under the header, starting at `/`. It is the current design, not a capture and not a selected variation. The selected architecture node is outlined on that live page. |
 | **Visual tree** | The layout on the canvas in which architecture nodes appear as preview cards connected by their parent-child relationships. |
-| **Navigation outline** | A compact list of the active canvas: the architecture tree on App, or the design-system containers on Design system. The cockpit labels this panel **Navigator**. |
+| **Navigation outline** | A compact list of the active canvas: the architecture tree on App and Site, or the design-system containers on Design system. The cockpit labels this panel **Navigator**. |
 | **Preview** | A rendered view of an actual implementation of a node or variation. |
 | **Isolated preview** | A node rendered on its own. |
 | **Parent-context preview** | A node shown within its parent node. |
@@ -87,7 +88,7 @@ By default, a variation of a shared component changes the component definition a
 | **Stale preview** | A preview produced from an earlier version of its implementation. |
 | **Change register** | The record of foundation, component and helper files changed in a design-line revision, used to decide which previews to recapture. |
 | **Capture** | A stored image of a preview, tied to the implementation version it was taken from. |
-| **Live preview** | A running, interactive preview of a node or variation, using the same implementation version as the capture. |
+| **Live preview** | A running, interactive preview of a node or variation, using the same implementation version as the capture. The Site view uses the same running implementation for the whole application. |
 
 ### 5.1 Fidelity levels
 

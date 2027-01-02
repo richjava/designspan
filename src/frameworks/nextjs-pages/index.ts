@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { FrameworkAdapter, PreviewTarget, RouteEntry } from "../types";
 import { firstDir, HIDE_CHROME, importPath, nextPackage, PREVIEW_DIR, startNextDev, writeIfChanged } from "../nextjs/shared";
+import { prepareSiteConfig } from "../nextjs/site-config";
 
 function pagesDir(projectDir: string) {
   return firstDir(projectDir, ["pages", "src/pages"]);
@@ -72,9 +73,13 @@ export const nextjsPages: FrameworkAdapter = {
     if (!root) return [];
     return walk(root, root, []).sort((a, b) => a.route.localeCompare(b.route) || a.kind.localeCompare(b.kind));
   },
-  startDev: (workspace) => startNextDev(workspace, `/api/${PREVIEW_DIR}/revision`),
+  prepareDev: prepareSiteConfig,
+  startDev: (workspace) => {
+    prepareSiteConfig(workspace);
+    return startNextDev(workspace, `/api/${PREVIEW_DIR}/revision`);
+  },
   mountPreviews,
   previewPath: (key) => key === "revision" ? `/api/${PREVIEW_DIR}/revision` : `/${PREVIEW_DIR}/${key}`,
-  generatedFiles: [`**/${PREVIEW_DIR}/**`, `**/api/${PREVIEW_DIR}/**`, ".next/**", "next-env.d.ts"],
+  generatedFiles: [`**/${PREVIEW_DIR}/**`, `**/api/${PREVIEW_DIR}/**`, ".next/**", "next-env.d.ts", ".cockpit/site-*", "next.config.designspan-original.js"],
   captureStyles: "nextjs-portal{display:none!important}",
 };

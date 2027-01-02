@@ -47,6 +47,7 @@ export const api = {
   requestPreviews: (ids: string[], context = "isolated", viewport = "desktop") => request<{ previews: PreviewState[] }>("/api/previews", "POST", { ids, context, viewport }),
   retryPreview: (id: string, context = "isolated", viewport = "desktop") => request<{ previews: PreviewState[] }>("/api/previews/retry", "POST", { id, context, viewport }),
   livePreview: (id: string, context = "isolated") => request<LivePreview>("/api/previews/live", "POST", { id, context }),
+  liveSite: () => request<LivePreview>("/api/site/live", "POST"),
   stopLivePreview: () => request<{ ok: true }>("/api/previews/live/stop", "POST"),
   design: <T = unknown>(action: string, payload: object = {}) => request<Omit<ProjectState, "name"> & { result: T }>(`/api/design/${action}`, "POST", payload),
   chat: (payload: object) => request<Omit<ProjectState, "name">>("/api/chat", "POST", payload),
@@ -54,7 +55,7 @@ export const api = {
   continueChat: () => request<Omit<ProjectState, "name">>("/api/chat/continue", "POST"),
   unqueueChat: (id: string) => request<Omit<ProjectState, "name">>("/api/chat/unqueue", "POST", { id }),
   selection: (id: string | null) => request<{ ok: true }>("/api/selection", "POST", { id }),
-  view: (view: "app" | "design-system") => request<{ ok: true; previews: PreviewState[] }>("/api/view", "POST", { view }),
+  view: (view: "app" | "site" | "design-system") => request<{ ok: true; previews: PreviewState[] }>("/api/view", "POST", { view }),
   image: (name: string) => `/api/images/${name}?token=${token}`,
   icon: (file: string) => `/api/icons/${encodeURIComponent(file)}?token=${token}`,
   events(onPreview: (state: PreviewState) => void, onConnect?: () => void, onDesign?: (state: Partial<ProjectState>) => void, onChat?: (state: ChatState) => void) {

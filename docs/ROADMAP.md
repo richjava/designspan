@@ -80,6 +80,8 @@ This stage also completes the parts of MVP requirements that were limited in the
 | REQ_073 | Design-system setup and refresh, populating every node including the Component library |
 | REQ_074 | Chat scope for design-system containers |
 | REQ_075 | Agent work on the design system |
+| REQ_076 | Site view of the running design-line application |
+| REQ_077 | Selected Site scope outlined on the live page |
 
 **Exit:** A developer can move from the default state to responsive and interaction states in the same workflow.
 

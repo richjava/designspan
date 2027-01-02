@@ -24,6 +24,7 @@ export interface FrameworkAdapter {
   detect(projectDir: string): Detection;
   routes(projectDir: string): RouteEntry[];
   startDev(workspace: string): Promise<DevServer>;
+  prepareDev?(workspace: string): void;
   mountPreviews(workspace: string, targets: PreviewTarget[], revision: string): void;
   previewPath(key: string): string;
   captureStyles: string;

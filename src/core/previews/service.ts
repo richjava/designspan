@@ -11,6 +11,7 @@ import type { Fidelity, LivePreview, PreviewState } from "./types";
 import { DEFAULT_VIEWPORT, viewportKey, type ViewportSize } from "./viewport";
 import { applyPreviewState } from "./apply-state";
 import { startLiveProxy } from "./live-proxy";
+import { installSiteScope } from "../site-scope/install";
 import { isClipCaptureError, measureComponentPreview } from "./measure";
 import { settlePreview } from "./settle";
 import { parseNodeState, type NodeState } from "../variations/states";
@@ -56,6 +57,7 @@ export class PreviewService {
   private closed = false;
   private setupError?: Error;
   private stale = new Set<string>();
+  private siteStamp = "";
 
   constructor(private options: PreviewOptions) {
     fs.mkdirSync(options.cacheDir, { recursive: true });
@@ -179,7 +181,8 @@ export class PreviewService {
     void this.drain();
   }
 
-  flush(view: "app" | "design-system") {
+  flush(view: "app" | "site" | "design-system") {
+    if (view === "site") return;
     for (const key of [...this.stale]) {
       const { nodeId, context, viewport } = parsePreviewKey(key);
       const library = nodeId.startsWith("ds:");
@@ -308,7 +311,17 @@ export class PreviewService {
   }
 
   private ensureMounted() {
-    if (!this.model || this.mountedRevision === this.revision) return;
+    if (!this.model) return;
+    const stamp = installSiteScope(this.options.workspace, this.model);
+    this.options.adapter.prepareDev?.(this.options.workspace);
+    if (this.server && this.siteStamp && stamp !== this.siteStamp) {
+      this.liveProxy?.stop();
+      this.liveProxy = undefined;
+      this.server.stop();
+      this.server = undefined;
+    }
+    this.siteStamp = stamp;
+    if (this.mountedRevision === this.revision) return;
     if (!this.options.harnessSource) ensureGeneratedHarnesses(this.options.workspace, this.model);
     const targets = new Map<string, PreviewTarget>();
     for (const node of Object.values(this.model.nodes)) {
@@ -348,6 +361,32 @@ export class PreviewService {
       return { revision: this.revision, reason: context === "parent" ? "This node has no parent context." : "This node has no page context." };
     }
     return this.liveTarget(subject, this.revision);
+  }
+
+  async liveSite(): Promise<LivePreview> {
+    const fail = (reason: string): LivePreview => ({ revision: this.revision, reason });
+    try {
+      this.setupError = undefined;
+      this.ensureMounted();
+      const server = await this.ensureServer().catch((error) => {
+        this.setupError = error as Error;
+        throw error;
+      });
+      const liveUrl = async () => {
+        this.liveProxy ??= await startLiveProxy(server.url);
+        return this.liveProxy.url + "/";
+      };
+      for (let i = 0; i < 20; i++) {
+        const res = await fetch(server.url + "/");
+        if (res.status >= 400) return fail(`The page returned status ${res.status}.`);
+        const marker = await fetch(server.url + this.options.adapter.previewPath("revision"));
+        if ((await marker.text()) === this.revision) return { url: await liveUrl(), revision: this.revision };
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      return fail("The site did not load the current design.");
+    } catch (error) {
+      return fail((error as Error).message.split("\n")[0]!);
+    }
   }
 
   async liveTarget(node: ArchitectureNode, revision: string, checkout?: () => void): Promise<LivePreview> {

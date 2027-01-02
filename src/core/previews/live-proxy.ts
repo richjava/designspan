@@ -1,6 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import type { DevServer } from "../../frameworks/types";
+import { injectSiteHighlight, SITE_HIGHLIGHT_PATH, SITE_HIGHLIGHT_SCRIPT } from "../site-scope/highlight";
 
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"]);
 
@@ -41,7 +42,7 @@ function rewriteLocation(location: string, target: URL, proxyHost: string | unde
 }
 
 function upstreamHeaders(req: http.IncomingMessage, target: URL) {
-  const headers: http.OutgoingHttpHeaders = { ...req.headers, host: target.host };
+  const headers: http.OutgoingHttpHeaders = { ...req.headers, host: target.host, "accept-encoding": "identity" };
   if (typeof headers.origin === "string") headers.origin = target.origin;
   if (typeof headers.referer === "string" && URL.canParse(headers.referer)) {
     const referer = new URL(headers.referer);
@@ -53,6 +54,11 @@ function upstreamHeaders(req: http.IncomingMessage, target: URL) {
 export async function startLiveProxy(targetUrl: string): Promise<DevServer> {
   const target = new URL(targetUrl);
   const server = http.createServer((req, res) => {
+    if (req.url === SITE_HIGHLIGHT_PATH) {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+      res.end(SITE_HIGHLIGHT_SCRIPT);
+      return;
+    }
     const upstream = http.request(
       {
         hostname: target.hostname,
@@ -64,8 +70,21 @@ export async function startLiveProxy(targetUrl: string): Promise<DevServer> {
       (incoming) => {
         const headers = previewResponseHeaders(incoming.headers);
         if (typeof incoming.headers.location === "string") headers.location = rewriteLocation(incoming.headers.location, target, req.headers.host);
-        res.writeHead(incoming.statusCode ?? 502, headers);
-        incoming.pipe(res);
+        const type = String(incoming.headers["content-type"] ?? "");
+        if (!type.includes("text/html")) {
+          res.writeHead(incoming.statusCode ?? 502, headers);
+          incoming.pipe(res);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        incoming.on("data", (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+        incoming.on("end", () => {
+          const html = injectSiteHighlight(Buffer.concat(chunks).toString("utf8"));
+          headers["content-length"] = Buffer.byteLength(html);
+          delete headers["content-encoding"];
+          res.writeHead(incoming.statusCode ?? 502, headers);
+          res.end(html);
+        });
       },
     );
     upstream.on("error", () => {

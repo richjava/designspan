@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { FrameworkAdapter, PreviewTarget, RouteEntry } from "../types";
 import { firstDir, HIDE_CHROME, importPath, nextPackage, PREVIEW_DIR, startNextDev, writeIfChanged } from "./shared";
+import { prepareSiteConfig } from "./site-config";
 
 function appDir(projectDir: string) {
   return firstDir(projectDir, ["app", "src/app"]);
@@ -62,9 +63,13 @@ export const nextjs: FrameworkAdapter = {
     if (!root) return [];
     return walk(root, root, []).sort((a, b) => a.route.localeCompare(b.route) || a.kind.localeCompare(b.kind));
   },
-  startDev: (workspace) => startNextDev(workspace, `/${PREVIEW_DIR}/revision`),
+  prepareDev: prepareSiteConfig,
+  startDev: (workspace) => {
+    prepareSiteConfig(workspace);
+    return startNextDev(workspace, `/${PREVIEW_DIR}/revision`);
+  },
   mountPreviews,
   previewPath: (key) => `/${PREVIEW_DIR}/${key}`,
-  generatedFiles: [`**/${PREVIEW_DIR}/**`, ".next/**", "next-env.d.ts"],
+  generatedFiles: [`**/${PREVIEW_DIR}/**`, ".next/**", "next-env.d.ts", ".cockpit/site-*", "next.config.designspan-original.js"],
   captureStyles: "nextjs-portal{display:none!important}",
 };

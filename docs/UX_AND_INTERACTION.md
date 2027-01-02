@@ -28,7 +28,7 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Logo  Project   Undo  Redo  ✓ Commit      Saved                    │
+│  Logo  Project  App / Design system / Site  Undo  Redo  ✓ Commit  Saved │
 ├────────────┬─────────────────────────────────────┬───────────────────┤
 │            │                                     │                   │
 │  Outline   │               Canvas                │       Chat        │
@@ -40,9 +40,9 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 | Area | Role |
 |---|---|
-| **Top bar** | Designspan logo, project name, App / Design system switch, undo and redo, Commit with a tick, save status, keyboard shortcuts, developer details, and a compact theme menu. Save status reads Saving, Updating previews or Saved. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
-| **Outline** | Navigator: compact navigation of the architecture on App, or of the design-system containers on Design system. Refresh and collapse sit together on the right of the header, with collapse at the far right. The rail control expands it again. |
-| **Canvas** | The visual tree on App, or nested design-system containers on Design system. The main working area. |
+| **Top bar** | Designspan logo, project name, App / Design system / Site switch, undo and redo, Commit with a tick, save status, keyboard shortcuts, developer details, and a compact theme menu. Save status reads Saving, Updating previews or Saved. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
+| **Outline** | Navigator: compact navigation of the architecture on App and Site, or of the design-system containers on Design system. Refresh and collapse sit together on the right of the header, with collapse at the far right. The rail control expands it again. |
+| **Canvas** | The visual tree on App, the running site on Site, or nested design-system containers on Design system. The main working area. |
 | **Chat** | Conversation with the agent, scoped to the selection on the active view. The collapse control sits on the left of the header. The rail control expands it again. |
 
 The layout is designed for desktop screens. Navigator, Canvas and Chat scroll inside their panes. The cockpit page itself does not scroll.
@@ -56,7 +56,7 @@ The layout is designed for desktop screens. Navigator, Canvas and Chat scroll in
 3. Preview cards fill in progressively, starting with what is visible.
 4. The design line is created from the developer's current branch, including uncommitted changes. No prompt is shown.
 
-Reopening the cockpit returns to the same design line, canvas position, expanded branches and App / Design system view.
+Reopening the cockpit returns to the same design line, canvas position, expanded branches and App / Design system / Site view.
 
 If the project is unsupported or the agent cannot be reached, the cockpit says what is missing and how to fix it.
 
@@ -136,7 +136,7 @@ Variations are stacked below their node, visually distinct from child components
 
 *REQ_070, REQ_072, REQ_074*
 
-**App / Design system** in the top bar switches the canvas and Navigator. Chat stays. The chosen view is remembered across page refreshes.
+**App / Design system / Site** in the top bar switches the canvas and Navigator. Chat stays. The chosen view is remembered across page refreshes.
 
 - Design system shows nested labelled containers, not a left-to-right tree. Any container is selectable, including an empty one. Clicking unoccupied space in a container selects it.
 - **Foundations** and **Component library** are always present. Foundations always includes Colour, Typography, Grid and layout, Spacing, Corners, Iconography and Motion. Iconography always includes Tokens and Icons.
@@ -152,11 +152,24 @@ Variations are stacked below their node, visually distinct from child components
 - With nothing selected on this view, the scope is the design system.
 - Chat on this view keeps the request field, Send and Stop. Show 3 options, Constraints and State stay on App.
 
+## 5.7 Site view
+
+*REQ_076, REQ_077*
+
+**App / Design system / Site** in the top bar includes **Site**. The header stays. Site shows the running design-line application in the canvas, starting at `/`. Navigator lists the architecture. Chat stays. The chosen view is remembered across page refreshes.
+
+- The site is the current design, not a capture and not a selected variation.
+- The designer can click through the running site. Choosing a page in Navigator opens that page's route.
+- Site reloads when the design-line revision moves, so the frame matches the design on the line.
+- The selected architecture node is outlined on the live page with a 1px accent line. The outline does not shift the layout. Choosing Header outlines that Header. If the selected node is not on the shown page, Site draws no outline.
+- If the site cannot start, the canvas states the reason and offers Retry.
+- Chat on this view keeps the request field, Send and Stop. The selected architecture node is the scope. With nothing selected, the scope is the application. Show 3 options, Constraints and State stay on App.
+
 ## 6. The outline
 
 *REQ_023, REQ_026*
 
-- Lists the same nodes or containers as the active canvas.
+- Lists the same nodes or containers as the active canvas. On Site, Navigator lists the architecture, choosing a page opens that route, and the selected node is outlined on the live page.
 - Selection is shared with the canvas in both directions. Choosing an item in Navigator selects it and scrolls the canvas to that node or container, leaving 5px above it so the selection outline stays visible.
 - On Design system, search jumps to a container by name or path. Unused library components are named with Unused.
 - Shows a variation count and a working indicator inside each row, aligned to the right. A collapsed node includes the variations inside it.

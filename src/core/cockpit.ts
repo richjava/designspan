@@ -60,7 +60,7 @@ export class Cockpit {
   private ingesting = false;
   private sourceStamp = "";
   private discoveryQueued = false;
-  private canvasView: "app" | "design-system" = "app";
+  private canvasView: "app" | "site" | "design-system" = "app";
   changeRegister?: ReturnType<typeof changeRegister>;
 
   constructor(private projectDir: string, private adapter: FrameworkAdapter, agent: AgentAdapter = grokBuild) {
@@ -314,12 +314,13 @@ export class Cockpit {
     this.requests.setSelection(id);
   }
 
-  setCanvasView(view: "app" | "design-system") {
+  setCanvasView(view: "app" | "site" | "design-system") {
     this.canvasView = view;
     this.previews.flush(view);
   }
 
   private deferPreview(id: string) {
+    if (this.canvasView === "site") return true;
     return this.canvasView === "design-system" ? !id.startsWith("ds:") : id.startsWith("ds:");
   }
 
@@ -426,6 +427,10 @@ export class Cockpit {
     this.variationPreviews.release();
     if (id.startsWith("variation:")) return this.variationPreviews.live(id, next);
     return this.previews.live(id, next);
+  }
+  async liveSite(): Promise<LivePreview> {
+    this.variationPreviews.release();
+    return this.previews.liveSite();
   }
   stopLive() {
     this.variationPreviews.release();

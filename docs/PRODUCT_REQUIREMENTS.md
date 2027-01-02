@@ -575,7 +575,7 @@ The cockpit can be operated with a keyboard and works with assistive technology.
 - Every control is reachable by keyboard and shows a visible focus ring.
 - Canvas cards, outline items and variation status have accessible names.
 - Skip links reach Navigator, Canvas and Chat.
-- The App / Design system switch, design-system containers and Navigator work from the keyboard.
+- The App / Design system / Site switch, design-system containers and Navigator work from the keyboard.
 
 ### REQ_069 --- Show keyboard shortcuts
 **Should · S2 · PP_012**
@@ -671,7 +671,7 @@ The cockpit interface is built from a single design system defined in `DESIGN_SY
 
 The designer can switch the cockpit between the application canvas and a design system canvas.
 
-- A top-bar **App / Design system** switch changes the canvas and Navigator.
+- A top-bar **App / Design system / Site** switch changes the canvas and Navigator.
 - The chosen view is restored after a page refresh.
 - Chat stays, and its scope follows the selection on the active view.
 - App keeps the architecture tree, variations and enlarged preview.
@@ -744,15 +744,43 @@ The agent works inside the selected design-system container and may create what 
 - The agent asks before changing product UI the designer did not request.
 - `get_context` returns the selected container and a configuration summary, still pointing at source files rather than copying the whole system into the prompt.
 
-## 17. MVP baseline
+## 17. Site view
+
+### REQ_076 --- Show the running site
+**Must · S3 · PP_001, PP_007**
+
+The designer can open a Site view that shows the running design-line application under the cockpit header.
+
+- A top-bar **App / Design system / Site** switch includes **Site**.
+- The header stays. Site shows the live site in the canvas.
+- The site is the current design on the design line, starting at `/`.
+- The cockpit serves that site through the local live preview proxy, so it can load when the app forbids framing.
+- Site reloads when the design-line revision moves.
+- Choosing a page in Navigator opens that page's route on Site.
+- Chat stays. On Site, chat keeps the request field, Send and Stop. Show 3 options, Constraints and State stay on App.
+- The chosen view is restored after a page refresh.
+- Site shows the current design. A selected variation stays on App.
+
+### REQ_077 --- Outline the selected Site scope
+**Must · S3 · PP_001, PP_007**
+
+On Site, the selected architecture node is outlined on the live design-line page.
+
+- The outline is a 1px accent line around the selected page, layout or component.
+- The outline does not change the page layout.
+- The outline is drawn on the live Site. It is not saved to the design-line source or the developer's working tree.
+- Choosing Header in Navigator outlines that Header on the page Site is showing.
+- If the selected node is not on the shown page, Site shows no outline until that node is on the page.
+
+## 18. MVP baseline
 
 The following requirements are assigned to the MVP:
 
 REQ_001, REQ_002, REQ_003, REQ_005, REQ_006, REQ_007, REQ_008, REQ_011, REQ_012, REQ_013, REQ_014, REQ_015, REQ_019, REQ_020, REQ_021, REQ_022, REQ_023, REQ_024, REQ_026, REQ_027, REQ_028, REQ_029, REQ_030, REQ_032, REQ_035, REQ_036, REQ_037, REQ_038, REQ_039, REQ_040, REQ_041, REQ_043, REQ_044, REQ_045, REQ_046, REQ_049, REQ_052, REQ_053, REQ_054, REQ_059, REQ_061, REQ_062, REQ_063, REQ_064, REQ_065, REQ_066, REQ_067, REQ_068.
 
-The MVP must also leave room for REQ_004, REQ_016, REQ_047 and REQ_048. REQ_070 to REQ_075 are the current work past that MVP loop: a design system canvas beside the application canvas. Manual token editing, a colour picker and Figma export stay later.
+The MVP must also leave room for REQ_004, REQ_016, REQ_047 and REQ_048. REQ_070 to REQ_075 are the design system canvas beside the application canvas. REQ_076 and REQ_077 are the current work past that loop: a Site view of the running design-line application, with the selected scope outlined on that site. Manual token editing, a colour picker and Figma export stay later.
 
-## 18. Resolved questions
+## 19. Resolved questions
 
 1. **Audience:** developers who design.
 2. **First cockpit-driven agent:** Grok Build.

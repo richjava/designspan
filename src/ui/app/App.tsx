@@ -11,6 +11,8 @@ import { nodeStateLabel } from "../../core/variations/states";
 import { ApplyDialog, type ApplyPrompt } from "../components/ApplyDialog";
 import { Canvas } from "../components/canvas/Canvas";
 import { DesignSystemCanvas } from "../components/canvas/DesignSystemCanvas";
+import { SiteCanvas } from "../components/canvas/SiteCanvas";
+import { sitePath } from "./site-path";
 import { DesignSystemTree } from "../components/DesignSystemTree";
 import { containerTrail, fallbackDesignSystemView, findContainer, isDesignSystemId, type DesignSystemView } from "../../core/design-system-types";
 import { ancestors, defaultExpanded, variationCounts } from "../components/canvas/layout";
@@ -25,7 +27,7 @@ import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Badge, Button, createResizableController, IconButton, notify, Panel, PanelHandle, PanelHeader, Panels, SegmentedControl, SidebarBody, SidebarRail, Toasts } from "../design-system";
 import { api, type ProjectState } from "./api";
 import { usePreviews } from "./previews";
-import { readView, savedCanvasView, writeView } from "./view-state";
+import { readView, savedCanvasView, writeView, type CanvasView } from "./view-state";
 import logo from "../assets/logo.png";
 import logoDark from "../assets/logo-dark.png";
 
@@ -41,7 +43,7 @@ export function App() {
   const [warning, setWarning] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [canvasView, setCanvasView] = useState<"app" | "design-system">("app");
+  const [canvasView, setCanvasView] = useState<CanvasView>("app");
   const [viewReady, setViewReady] = useState(false);
   const [designSystem, setDesignSystem] = useState<DesignSystemView>(fallbackDesignSystemView());
   const appSelected = useRef<string | null>(null);
@@ -169,7 +171,8 @@ export function App() {
   const shownVariations = chat?.running ? variations.map((item) => (item.outOfScope.length ? { ...item, outOfScope: [] } : item)) : variations;
   const findVariation = (key: string | null) => variations.find((v) => variationKey(v.id) === key);
   const variation = findVariation(selected);
-  const nodeId = canvasView === "app" ? (variation?.nodeId ?? (selected && model?.nodes[selected] && !selected.startsWith("ds:") ? selected : null)) : null;
+  const architectureId = selected && model?.nodes[selected] && !selected.startsWith("ds:") ? selected : null;
+  const nodeId = canvasView === "app" ? (variation?.nodeId ?? architectureId) : canvasView === "site" ? architectureId : null;
 
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -184,7 +187,7 @@ export function App() {
   const counts = useMemo(() => (model ? variationCounts(model, variations) : { own: {}, inside: {} }), [model, variations]);
 
   useEffect(() => {
-    if (!model || !selected || canvasView !== "app") return;
+    if (!model || !selected || canvasView === "design-system") return;
     const target = variations.find((v) => variationKey(v.id) === selected)?.nodeId ?? selected;
     if (!model.nodes[target] || target.startsWith("ds:")) return;
     const parents = [target, ...otherUsages(model, target).map((node) => node.id)].flatMap((id) => ancestors(model, id).filter((p) => p !== model.rootId));
@@ -303,7 +306,7 @@ export function App() {
 
   const libraryPreview = (id: string | null) => findContainer(designSystem, id)?.kind === "component";
   const canEnlarge = (id: string | null) => {
-    if (!id) return false;
+    if (!id || canvasView === "site") return false;
     const item = findVariation(id);
     if (item) return item.status !== "failed";
     if (libraryPreview(id)) return true;
@@ -559,7 +562,7 @@ export function App() {
         ))}
       </nav>
       <header className="flex h-topbar shrink-0 items-center gap-3 border-b border-border px-3">
-        <span className="hidden shrink-0 items-center md:inline-flex">
+        <span className="hidden shrink-0 items-center lg:inline-flex">
           <img src={logo} alt="Designspan" className="cockpit-logo cockpit-logo-light h-control-compact w-auto" />
           <img src={logoDark} alt="Designspan" className="cockpit-logo cockpit-logo-dark h-control-compact w-auto" />
         </span>
@@ -567,14 +570,19 @@ export function App() {
         <SegmentedControl
           label="Canvas view"
           value={canvasView}
-          onChange={(next) => {
-            if (canvasView === "app") appSelected.current = selected;
-            else dsSelected.current = selected;
+          onChange={(next: CanvasView) => {
+            if (canvasView === "design-system") dsSelected.current = selected;
+            else appSelected.current = selected;
             setCanvasView(next);
-            setSelected(next === "app" ? appSelected.current : dsSelected.current);
+            if (next === "design-system") setSelected(dsSelected.current);
+            else {
+              const keep = appSelected.current;
+              const chosen = variations.find((item) => variationKey(item.id) === keep);
+              setSelected(next === "site" && chosen ? chosen.nodeId : keep);
+            }
             setOpen(null);
           }}
-          options={[{ value: "app", label: "App" }, { value: "design-system", label: "Design system" }]}
+          options={[{ value: "app", label: "App" }, { value: "design-system", label: "Design system" }, { value: "site", label: "Site" }]}
         />
         <div className="flex gap-0.5">
           <IconButton label={history?.undoLabel ? `Undo ${history.undoLabel}` : "Undo"} disabled={!history?.canUndo} onClick={undo}><Undo2 aria-hidden="true" /></IconButton>
@@ -587,8 +595,8 @@ export function App() {
             {design.pending > 0 && <span className="opacity-80">({design.pending})</span>}
           </Button>
         )}
-        <div className="flex min-w-0 flex-1 justify-center">
-          {warning ? <Badge tone="warning">{warning}</Badge> : <span role="status" className="text-caption text-text-muted">{saving ? "Saving…" : updatingPreviews ? "Updating previews" : "Saved"}</span>}
+        <div className="flex min-w-0 flex-1 justify-center overflow-hidden">
+          {warning ? <Badge tone="warning">{warning}</Badge> : <span role="status" className="truncate text-caption text-text-muted">{saving ? "Saving…" : updatingPreviews ? "Updating previews" : "Saved"}</span>}
         </div>
         <IconButton label="Keyboard shortcuts" onClick={openShortcuts}><Keyboard aria-hidden="true" /></IconButton>
         <IconButton label="Developer details" onClick={() => setDeveloper((open) => !open)}><Code2 aria-hidden="true" /></IconButton>
@@ -606,17 +614,17 @@ export function App() {
               Navigator
             </PanelHeader>
             <div className="border-b border-border p-2">
-              {canvasView === "app" ? (
-                <OutlineSearch model={model} selected={nodeId} onSelect={(id) => select(id)} />
-              ) : (
+              {canvasView === "design-system" ? (
                 <OutlineSearch model={model} selected={selected} designSystem={designSystem} onSelect={(id) => select(id)} />
+              ) : (
+                <OutlineSearch model={model} selected={nodeId} onSelect={(id) => select(id)} />
               )}
             </div>
             <div className="min-h-0 flex-1 overflow-auto p-1">
-              {canvasView === "app" ? (
-                <OutlineTree model={model} selected={nodeId} counts={counts} working={workingNodes} unavailable={unavailable} onSelect={(id) => select(id)} />
-              ) : (
+              {canvasView === "design-system" ? (
                 <DesignSystemTree view={designSystem} selected={selected} working={workingNodes} onSelect={(id) => select(id)} />
+              ) : (
+                <OutlineTree model={model} selected={nodeId} counts={counts} working={workingNodes} unavailable={unavailable} onSelect={(id) => select(id)} />
               )}
             </div>
             </nav>
@@ -625,7 +633,9 @@ export function App() {
           <PanelHandle label="Resize outline" />
           <Panel id="canvas-panel" defaultSize={56} minSize={30}>
             <main id="canvas" tabIndex={-1} aria-label="Canvas" className="relative flex min-h-0 flex-1 flex-col">
-            {canvasView === "app" ? (
+            {canvasView === "site" ? (
+            <SiteCanvas path={sitePath(model, nodeId)} revision={design?.revision ?? ""} selected={nodeId} definitionId={nodeId ? model.nodes[nodeId]?.definition?.id : undefined} />
+            ) : canvasView === "app" ? (
             <Canvas
               project={name}
               model={model}
@@ -772,7 +782,7 @@ export function App() {
               exploreEnabled={canvasView === "app"}
               showExploreControls={canvasView === "app"}
               onSend={async (message, kind, count, constraints, state) => {
-                const next = await api.chat({ message, scope: canvasView === "design-system" ? (selected ?? "ds:") : selected, kind, count, constraints, state });
+                const next = await api.chat({ message, scope: canvasView === "design-system" ? (selected ?? "ds:") : canvasView === "site" ? nodeId : selected, kind, count, constraints, state });
                 receive(next);
                 if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
