@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { availableContexts, type PreviewContext } from "../../core/previews/context";
 import type { ArchitectureModel } from "../../core/architecture/types";
@@ -19,16 +20,19 @@ interface Props {
   preview?: PreviewState;
   hint?: string;
   captureOnly?: boolean;
+  chooseDisabled?: boolean;
   onContext: (context: PreviewContext) => void;
   onViewport: (viewport: ViewportSize) => void;
   onClose: () => void;
+  onChoose?: () => void;
+  onOpenSource?: () => void;
   onRetry: (id: string) => Promise<void>;
   onFix?: (id: string) => Promise<void>;
 }
 
 const labels: Record<PreviewContext, string> = { isolated: "Isolated", parent: "Parent", page: "Page" };
 
-export function PreviewOverlay({ id, nodeId, title, model, context, viewport, preview, hint, captureOnly, onContext, onViewport, onClose, onRetry, onFix }: Props) {
+export function PreviewOverlay({ id, nodeId, title, model, context, viewport, preview, hint, captureOnly, chooseDisabled, onContext, onViewport, onClose, onChoose, onOpenSource, onRetry, onFix }: Props) {
   const contexts = nodeId ? availableContexts(model, nodeId) : [];
   const [live, setLive] = useState<LivePreview | null>(null);
   const [liveError, setLiveError] = useState<string>();
@@ -84,6 +88,20 @@ export function PreviewOverlay({ id, nodeId, title, model, context, viewport, pr
         )}
         <ViewportSizeLabel viewport={captureOnly ? size : viewport} />
         {hint && <p className="text-caption text-text-muted">{hint}</p>}
+        {(onOpenSource || onChoose) && (
+          <div className="ml-auto flex items-center gap-2">
+            {onOpenSource && (
+              <Button variant="secondary" onClick={onOpenSource}>
+                Source <span className="sr-only">{title}</span>
+              </Button>
+            )}
+            {onChoose && (
+              <Button variant="primary" disabled={chooseDisabled} onClick={onChoose}>
+                <Check aria-hidden="true" /> Choose <span className="sr-only">{title}</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-card bg-canvas p-4">
         <PreviewViewport viewport={captureOnly ? size : viewport}>

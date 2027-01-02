@@ -2,6 +2,7 @@ import type { ArchitectureModel } from "../../core/architecture/types";
 import type { LivePreview, PreviewState } from "../../core/previews/types";
 import type { ChatState } from "../../agents/contract/types";
 import type { DesignState } from "../../core/variations/types";
+import type { DesignSystemView } from "../../core/design-system-types";
 
 export interface ProjectState {
   name: string;
@@ -10,6 +11,8 @@ export interface ProjectState {
   design?: DesignState;
   chat?: ChatState;
   warning?: string;
+  designSystem?: DesignSystemView;
+  changeRegister?: { foundations: string[]; components: string[]; helpers: string[] };
 }
 
 function readToken() {
@@ -51,7 +54,9 @@ export const api = {
   continueChat: () => request<Omit<ProjectState, "name">>("/api/chat/continue", "POST"),
   unqueueChat: (id: string) => request<Omit<ProjectState, "name">>("/api/chat/unqueue", "POST", { id }),
   selection: (id: string | null) => request<{ ok: true }>("/api/selection", "POST", { id }),
+  view: (view: "app" | "design-system") => request<{ ok: true; previews: PreviewState[] }>("/api/view", "POST", { view }),
   image: (name: string) => `/api/images/${name}?token=${token}`,
+  icon: (file: string) => `/api/icons/${encodeURIComponent(file)}?token=${token}`,
   events(onPreview: (state: PreviewState) => void, onConnect?: () => void, onDesign?: (state: Partial<ProjectState>) => void, onChat?: (state: ChatState) => void) {
     const source = new EventSource(`/api/events?token=${token}`);
     if (onConnect) source.addEventListener("open", onConnect);

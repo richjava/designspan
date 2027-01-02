@@ -12,6 +12,7 @@ export interface PreviewState {
   image?: string;
   reason?: string;
   revision: string;
+  stale?: boolean;
 }
 
 export interface LivePreview {

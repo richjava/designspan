@@ -25,6 +25,11 @@ Where a term is easy to confuse with another, the entry says how they differ.
 | **Cockpit** | The local visual workspace in which the designer navigates the architecture, reviews previews and variations, and directs the coding agent. |
 | **Package** | The installable Designspan library and command-line tooling that provide the cockpit, its infrastructure and the agent contract. |
 | **Design system** | The host project's existing tokens, styles, components, libraries and conventions. |
+| **Design system canvas** | The cockpit view that shows the host design system as nested containers of foundations and library components. It is separate from the application architecture canvas. |
+| **Design system container** | A labelled group on the design system canvas, such as Foundations, Colour, or a library component. Any container can be selected, including an empty one. |
+| **Foundations** | The design-system containers for colour, typography, grid and layout, spacing, corners, iconography and motion. Iconography holds Tokens and Icons. Missing pieces stay visible so they can be created. |
+| **Component library** | The design-system containers for reusable host components and their specimens. The library leads with components the app uses, one entry per definition, including used primitives that stay off the application architecture tree. Unused library components stay visible and are marked Unused. Pages and layouts stay on the App canvas. |
+| **Design system configuration** | The committed `.cockpit/design-system.json` file that names the container tree, source files, token names and library components. Setup populates every node in that tree. The host code remains the source of the values. |
 
 ## 3. Architecture
 
@@ -43,7 +48,7 @@ Where a term is easy to confuse with another, the entry says how they differ.
 | **Architecture metadata** | Supplementary information about nodes, relationships and previews that cannot be reliably inferred from source code. |
 | **Discovery** | The process of building or refreshing the architecture model from source code, framework knowledge, metadata, agent input and runtime evidence. |
 | **Uncertain relationship** | A node or parent-child link that discovery could not confirm. It stays in the tree until the designer or agent confirms, hides or reparents it. |
-| **Scope** | The node or variation that a design request applies to. It normally comes from the selection and may be inferred by the agent. |
+| **Scope** | The node, variation or design-system container that a design request applies to. It normally comes from the selection and may be inferred by the agent. |
 
 ### 3.1 Nodes and shared components
 
@@ -68,9 +73,9 @@ By default, a variation of a shared component changes the component definition a
 
 | Term | Definition |
 |---|---|
-| **Canvas** | The cockpit area that displays the visual tree. |
+| **Canvas** | The cockpit area that displays the visual tree of the application, or the nested containers of the design system. |
 | **Visual tree** | The layout on the canvas in which architecture nodes appear as preview cards connected by their parent-child relationships. |
-| **Navigation outline** | A compact list of the architecture that mirrors the visual tree and shares its selection. The cockpit labels this panel **Navigator**. |
+| **Navigation outline** | A compact list of the active canvas: the architecture tree on App, or the design-system containers on Design system. The cockpit labels this panel **Navigator**. |
 | **Preview** | A rendered view of an actual implementation of a node or variation. |
 | **Isolated preview** | A node rendered on its own. |
 | **Parent-context preview** | A node shown within its parent node. |
@@ -80,6 +85,7 @@ By default, a variation of a shared component changes the component definition a
 | **Fixture** | Representative data supplied to a preview. |
 | **Fidelity** | How closely a preview matches the implementation as it runs in the application. |
 | **Stale preview** | A preview produced from an earlier version of its implementation. |
+| **Change register** | The record of foundation, component and helper files changed in a design-line revision, used to decide which previews to recapture. |
 | **Capture** | A stored image of a preview, tied to the implementation version it was taken from. |
 | **Live preview** | A running, interactive preview of a node or variation, using the same implementation version as the capture. |
 

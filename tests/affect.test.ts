@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { expect, test } from "vitest";
 import type { ArchitectureModel } from "../src/core/architecture/types";
 import { previewRefresh } from "../src/core/previews/affect";
@@ -64,6 +67,26 @@ test("global styles and unmatched helpers refresh every preview", () => {
 test("ignored cockpit files and an empty diff refresh nothing", () => {
   expect([...(previewRefresh([], "", model, model) as Set<string>)]).toEqual([]);
   expect([...(previewRefresh([".cockpit/architecture.json"], "", model, model) as Set<string>)]).toEqual([]);
+});
+
+test("a CSS module change refreshes the matching component", () => {
+  const affected = previewRefresh(["components/header.module.css"], "", model, model) as Set<string>;
+  expect(affected.has("layout://Header")).toBe(true);
+  expect(affected.has("page://Statistics")).toBe(false);
+});
+
+test("a helper change follows importers when the workspace is known", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-affect-"));
+  fs.mkdirSync(path.join(root, "lib"));
+  fs.mkdirSync(path.join(root, "components"));
+  fs.writeFileSync(path.join(root, "lib/data.ts"), "export const n = 1;\n");
+  fs.writeFileSync(path.join(root, "components/statistics.tsx"), "import { n } from '../lib/data';\nexport function Statistics() { return n; }\n");
+  const affected = previewRefresh(["lib/data.ts"], "", model, model, root) as Set<string>;
+  fs.rmSync(root, { recursive: true, force: true });
+  expect(affected).not.toBe("all");
+  expect(affected.has("page://Statistics")).toBe(true);
+  expect(affected.has("page:/")).toBe(true);
+  expect(affected.has("layout://Header")).toBe(false);
 });
 
 test("a preview harness change refreshes that component", () => {

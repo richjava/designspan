@@ -25,7 +25,7 @@ export function PreviewImage({ id, name, preview, fit = "contain", onRetry, onFi
           draggable={false}
           className={fit === "scale" ? "preview-reveal size-full object-scale-down p-2" : "preview-reveal size-full object-contain object-top"}
         />
-        {preview.status === "pending" && <div role="status" aria-label={`Updating preview of ${name}`} className="preview-loading absolute inset-0 opacity-50" />}
+        {(preview.status === "pending" || preview.stale) && <div role="status" aria-label={`Updating preview of ${name}`} className="preview-loading absolute inset-0 opacity-50" />}
       </div>
     );
   }

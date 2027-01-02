@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { expect, test, vi } from "vitest";
 
@@ -430,6 +430,118 @@ test("enlarge opens the preview between the sidebars", async () => {
   cleanup();
 });
 
+test("an enlarged variation can be chosen from the preview", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const history = { canUndo: false, canRedo: false };
+  const variation = { id: "v1", nodeId: "page:/", letter: "A", name: "Compact", brief: "Smaller", parentId: null, status: "candidate", outOfScope: [], designSystem: [], revision: "v", history };
+  let design = { branch: "main", revision: "r1", pending: 0, history, variations: [variation], editing: [] };
+  const calls: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const action = url.startsWith("/api/design/") ? url.slice(12) : null;
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (action && action !== "history") calls.push([action, body]);
+    if (action === "choose") {
+      design = { ...design, revision: "r2", pending: 1, history: { canUndo: true, canRedo: false }, variations: [] };
+    }
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      previews: [
+        { nodeId: "page:/", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "r1" },
+        { nodeId: "variation:v1", status: "ready", image: "bbbbbbbbbbbbbbbb.png", revision: "v" },
+      ],
+      design,
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Enlarge Home" }));
+  expect((await screen.findByRole("button", { name: "Close" })).closest("[data-canvas-overlay]")).toBeTruthy();
+  expect(within(document.querySelector("[data-canvas-overlay]") as HTMLElement).queryByRole("button", { name: "Choose A: Compact" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")).toBeNull());
+  fireEvent.click(await screen.findByRole("button", { name: "Enlarge A: Compact" }));
+  const overlay = await waitFor(() => {
+    const node = document.querySelector("[data-canvas-overlay]");
+    expect(node).toBeTruthy();
+    return node as HTMLElement;
+  });
+  expect(within(overlay).getByRole("button", { name: "Choose A: Compact" })).toBeTruthy();
+  fireEvent.click(within(overlay).getByRole("button", { name: "Choose A: Compact" }));
+  await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")).toBeNull());
+  await waitFor(() => expect(calls).toContainEqual(["choose", { id: "v1" }]));
+  expect(await screen.findByText("Chose A: Compact")).toBeTruthy();
+  cleanup();
+  localStorage.clear();
+});
+
+test("library components enlarge like App nodes", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+      "ds:library/header": { id: "ds:library/header", type: "component", name: "Header", parentId: "app", children: [], definition: { id: "components/header.tsx#Header", exportName: "Header", source: { file: "components/header.tsx", line: 1 }, needsProps: true } },
+      "ds:library/button": { id: "ds:library/button", type: "component", name: "Button", parentId: "app", children: [], definition: { id: "components/ui/button.tsx#Button", exportName: "Button", source: { file: "components/ui/button.tsx", line: 1 }, needsProps: true } },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  const designSystem = fallbackDesignSystemView();
+  designSystem.roots[1]!.children = [
+    { id: "ds:library/header", path: "library/header", label: "Header", kind: "component", files: ["components/header.tsx"], tokens: [], icons: [], children: [], source: "components/header.tsx", exportName: "Header", empty: false, unused: false },
+    { id: "ds:library/button", path: "library/button", label: "Button", kind: "component", files: ["components/ui/button.tsx"], tokens: [], icons: [], children: [], source: "components/ui/button.tsx", exportName: "Button", empty: false, unused: true },
+  ];
+  designSystem.roots[1]!.empty = false;
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    designSystem,
+    previews: [
+      { nodeId: "ds:library/header", status: "ready", image: "aaaaaaaaaaaaaaaa.png", revision: "r" },
+      { nodeId: "ds:library/button", status: "ready", image: "bbbbbbbbbbbbbbbb.png", revision: "r" },
+    ],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  fireEvent.click(await screen.findByRole("treeitem", { name: "Header" }));
+  expect((await screen.findByRole("button", { name: "Enlarge Header" })).className).toContain("opacity-100");
+  expect(screen.getByRole("button", { name: "Enlarge Button" }).className).toContain("opacity-0");
+  expect(screen.getByRole("button", { name: "Enlarge Button" }).className).toContain("group-hover/card:opacity-100");
+  expect(within(screen.getByRole("region", { name: "Colour" })).queryByRole("button", { name: /Enlarge/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Enlarge Header" }));
+  expect((await screen.findByRole("button", { name: "Close" })).closest("[data-canvas-overlay]")?.getAttribute("aria-label")).toBe("Header");
+  expect(screen.getByRole("textbox", { name: "Design request" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Navigator" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("treeitem", { name: "Button, Unused" }));
+  await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")?.getAttribute("aria-label")).toBe("Button"));
+  fireEvent.click(screen.getByRole("treeitem", { name: "Colour, Empty" }));
+  await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")).toBeNull());
+  fireEvent.click(screen.getByRole("treeitem", { name: "Header" }));
+  fireEvent.keyDown(document.body, { key: " " });
+  expect((await screen.findByRole("button", { name: "Close" })).closest("[data-canvas-overlay]")?.getAttribute("aria-label")).toBe("Header");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(document.querySelector("[data-canvas-overlay]")).toBeNull());
+  cleanup();
+  localStorage.clear();
+});
+
 test("page cards show the whole capture", async () => {
   cleanup();
   const architecture = {
@@ -603,7 +715,7 @@ test("a variation that changes the design system is labelled before choosing", a
   })));
   const { App } = await import("../src/ui/app/App");
   render(<App />);
-  expect(await screen.findByText("Design system")).toBeTruthy();
+  expect(await screen.findByTitle("Changes the design system: app/globals.css")).toBeTruthy();
   expect(screen.getByTitle("Changes the design system: app/globals.css")).toBeTruthy();
   const card = document.querySelector('.react-flow__node[data-id="variation:v1"]');
   expect(card).toBeTruthy();
@@ -1154,8 +1266,8 @@ test("developer details stay closed until asked, then show source, branches and 
       diff: "-card\n+compact\n",
       branches: { source: "main", current: "main" },
       refs: [{ name: "refs/cockpit/line/design", commit: "abcdef1" }],
-      log: [{ summary: "Compact card", commit: "abcdef1" }],
-    } : action === "open-source" ? { file: "card.tsx", line: 1 } : undefined;
+      log: [{ id: 1, summary: "Created", commit: "aaaaaaa", current: false }, { id: 2, summary: "Compact card", commit: "abcdef1", current: true }],
+    } : action === "open-source" ? { file: "card.tsx", line: 1 } : action === "restore-revision" ? { summary: "Created" } : undefined;
     return new Response(JSON.stringify({
       name: "demo",
       architecture,
@@ -1174,12 +1286,23 @@ test("developer details stay closed until asked, then show source, branches and 
   fireEvent.click(card!);
   fireEvent.click(screen.getByRole("button", { name: "Developer details" }));
   const panel = await screen.findByRole("complementary", { name: "Developer details" });
-  expect(panel.textContent).toContain("card.tsx:1");
+  expect(panel.className).toContain("absolute");
+  expect(panel.textContent).toContain("Logs");
+  expect(panel.textContent).toContain("Files");
+  expect(panel.textContent).toContain("Diff");
+  expect(panel.textContent).toContain("card.tsx");
   expect(panel.textContent).toContain("Source main");
+  expect(panel.textContent).toContain("Current");
   expect(panel.textContent).toContain("Compact card");
-  fireEvent.click(screen.getByRole("button", { name: "Open in editor" }));
-  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["details", { id: "card" }], ["open-source", { id: "card" }]])));
+  expect(within(panel).queryByRole("button", { name: "Open in editor" })).toBeNull();
+  fireEvent.click(within(panel).getByRole("button", { name: "Restore Created" }));
+  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["details", { id: "card" }], ["restore-revision", { id: "card", revision: 1 }]])));
   fireEvent.click(screen.getByRole("button", { name: "Close developer details" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Developer details" })).toBeNull());
+  fireEvent.click(await screen.findByRole("button", { name: "Enlarge Home › Card" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Source Card" }));
+  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["open-source", { id: "card" }]])));
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Developer details" })).toBeNull());
   cleanup();
 });
@@ -1358,5 +1481,273 @@ test("canvas zoom can go in past the previous 2× limit", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
   expect(zoom()).toBe(peak);
   expect(peak).toBeLessThanOrEqual(6);
+  cleanup();
+});
+
+test("the design system view syncs Navigator, empty containers and chat scope", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  const designSystem = fallbackDesignSystemView();
+  designSystem.roots[1]!.children = [
+    { id: "ds:library/header", path: "library/header", label: "Header", kind: "component", files: ["components/header.tsx"], tokens: [], icons: [], children: [], source: "components/header.tsx", exportName: "Header", empty: false, unused: false },
+    { id: "ds:library/button", path: "library/button", label: "Button", kind: "component", files: ["components/ui/button.tsx"], tokens: [], icons: [], children: [], source: "components/ui/button.tsx", exportName: "Button", empty: false, unused: true },
+  ];
+  designSystem.roots[1]!.empty = false;
+  const calls: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url === "/api/chat") calls.push(JSON.parse(String(init?.body)));
+    if (url === "/api/selection") return new Response(JSON.stringify({ ok: true }));
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      designSystem,
+      previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+      design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  expect(await screen.findByRole("treeitem", { name: "Foundations" })).toBeTruthy();
+  expect(screen.getByRole("treeitem", { name: "Motion, Empty" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Iconography" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Tokens" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Icons" })).toBeTruthy();
+  expect(screen.getByRole("treeitem", { name: "Button, Unused" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Header" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Button" })).getByText("Unused")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Header" })).queryByText("Unused")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Show 3 options" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Constraints" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Default state" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Motion" })).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("region", { name: "Motion" })).getByText("Nothing here yet. Select this container and ask the agent to create it."));
+  expect(await screen.findByText(/Scope:/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Design system" })).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: "Motion" }).length).toBeGreaterThan(0);
+  fireEvent.change(screen.getByRole("textbox", { name: "Design request" }), { target: { value: "Add duration tokens" } });
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Design request" }), { key: "Enter" });
+  await waitFor(() => expect(calls).toContainEqual(expect.objectContaining({ message: "Add duration tokens", scope: "ds:foundations/motion" })));
+  fireEvent.click(screen.getByRole("radio", { name: "App" }));
+  expect(await screen.findByRole("treeitem", { name: "Home, Unavailable" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Show 3 options" })).toBeTruthy();
+  cleanup();
+});
+
+test("a design system node shows the building treatment while the agent works", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    designSystem: fallbackDesignSystemView(),
+    previews: [],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: true, working: ["ds:foundations/motion"], messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  const motion = await screen.findByRole("region", { name: "Motion" });
+  expect(within(motion).getByText("Building")).toBeTruthy();
+  expect(motion.className).toContain("building-card");
+  expect(screen.getByRole("treeitem", { name: "Motion, Working, Empty" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Colour" })).queryByText("Building")).toBeNull();
+  cleanup();
+});
+
+test("the App or Design system view is restored after a refresh", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/view" || url === "/api/selection") return new Response(JSON.stringify({ ok: true, previews: [] }));
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      designSystem: fallbackDesignSystemView(),
+      previews: [{ nodeId: "page:/", status: "failed", reason: "Nope", revision: "r" }],
+      design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  expect(await screen.findByRole("treeitem", { name: "Foundations" })).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem("cockpit-view:demo") ?? "{}").canvasView).toBe("design-system");
+  cleanup();
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  expect(await screen.findByRole("treeitem", { name: "Foundations" })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Design system" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("radio", { name: "App" }));
+  expect(await screen.findByRole("treeitem", { name: "Home, Unavailable" })).toBeTruthy();
+  cleanup();
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  expect(screen.getByRole("radio", { name: "App" }).getAttribute("aria-checked")).toBe("true");
+  expect(await screen.findByRole("treeitem", { name: "Home, Unavailable" })).toBeTruthy();
+  cleanup();
+  localStorage.clear();
+});
+
+test("choosing a Navigator item scrolls the design system canvas to it", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  const designSystem = fallbackDesignSystemView();
+  designSystem.roots[1]!.children = [
+    { id: "ds:library/header", path: "library/header", label: "Header", kind: "component", files: ["components/header.tsx"], tokens: [], icons: [], children: [], source: "components/header.tsx", exportName: "Header", empty: false, unused: false },
+  ];
+  designSystem.roots[1]!.empty = false;
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/view" || url === "/api/selection") return new Response(JSON.stringify({ ok: true, previews: [] }));
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      designSystem,
+      previews: [],
+      design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+    }));
+  });
+  const previousRect = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const id = (this as HTMLElement).dataset?.container;
+    if (id === "ds:library/header") return { top: 900, bottom: 1060, left: 0, right: 400, width: 400, height: 160, x: 0, y: 900, toJSON() { return {}; } } as DOMRect;
+    if ((this as HTMLElement).className?.toString().includes("overflow-auto")) return { top: 0, bottom: 600, left: 0, right: 800, width: 800, height: 600, x: 0, y: 0, toJSON() { return {}; } } as DOMRect;
+    return { top: 0, bottom: 40, left: 0, right: 100, width: 100, height: 40, x: 0, y: 0, toJSON() { return {}; } } as DOMRect;
+  };
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  fireEvent.click(await screen.findByRole("treeitem", { name: "Header" }));
+  const header = screen.getByRole("region", { name: "Header" });
+  const scroller = header.closest(".overflow-auto") as HTMLElement;
+  await waitFor(() => expect(scroller.scrollTop).toBe(895));
+  expect(header.getAttribute("data-container")).toBe("ds:library/header");
+  cleanup();
+  Element.prototype.getBoundingClientRect = previousRect;
+  localStorage.clear();
+});
+
+test("a design system container shows its own revision history", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+  const designSystem = fallbackDesignSystemView();
+  const calls: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const action = url.startsWith("/api/design/") ? url.slice(12) : null;
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (action) calls.push([action, body]);
+    const result = action === "history" ? (body.id === "ds:foundations/color" ? {
+      target: "design",
+      revisions: [{ id: 2, summary: "Colour tokens", current: true, abandoned: false }],
+      discarded: [],
+      archived: [],
+    } : {
+      target: "design",
+      revisions: [
+        { id: 3, summary: "Header specimen", current: true, abandoned: false },
+        { id: 2, summary: "Colour tokens", current: false, abandoned: false },
+        { id: 1, summary: "Started", current: false, abandoned: false },
+      ],
+      discarded: [],
+      archived: [],
+    }) : undefined;
+    return new Response(JSON.stringify({
+      name: "demo",
+      architecture,
+      designSystem,
+      previews: [],
+      design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+      chat: { available: true, running: false, messages: [] },
+      result,
+    }));
+  });
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  await screen.findByRole("heading", { name: "demo" });
+  fireEvent.click(screen.getByRole("radio", { name: "Design system" }));
+  fireEvent.click(await screen.findByRole("treeitem", { name: "Colour, Empty" }));
+  await waitFor(() => expect(calls).toEqual(expect.arrayContaining([["history", { id: "ds:foundations/color" }]])));
+  fireEvent.click(await screen.findByRole("button", { name: /History/ }));
+  expect(await screen.findByText("Colour tokens")).toBeTruthy();
+  expect(screen.queryByText("Started")).toBeNull();
+  expect(screen.queryByText("Header specimen")).toBeNull();
+  cleanup();
+  localStorage.clear();
+});
+
+test("the top bar shows Updating previews while captures refresh", async () => {
+  cleanup();
+  localStorage.clear();
+  const architecture = {
+    rootId: "app",
+    warnings: [],
+    nodes: {
+      app: { id: "app", type: "application", name: "demo", parentId: null, children: ["page:/"] },
+      "page:/": { id: "page:/", type: "page", name: "Home", parentId: "app", children: [] },
+    },
+  };
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({
+    name: "demo",
+    architecture,
+    previews: [{ nodeId: "page:/", status: "pending", image: "old.png", revision: "r" }],
+    design: { branch: "main", revision: "r", pending: 0, history: { canUndo: false, canRedo: false }, variations: [], editing: [] },
+    chat: { available: true, running: false, messages: [] },
+  })));
+  const { App } = await import("../src/ui/app/App");
+  render(<App />);
+  expect(await screen.findByText("Updating previews")).toBeTruthy();
   cleanup();
 });

@@ -54,6 +54,7 @@ export class PreviewService {
   private generation = 0;
   private closed = false;
   private setupError?: Error;
+  private stale = new Set<string>();
 
   constructor(private options: PreviewOptions) {
     fs.mkdirSync(options.cacheDir, { recursive: true });
@@ -63,7 +64,7 @@ export class PreviewService {
     this.model = model;
   }
 
-  load(model: ArchitectureModel, revision: string, routeParams = this.options.routeParams, refresh?: PreviewRefresh) {
+  load(model: ArchitectureModel, revision: string, routeParams = this.options.routeParams, refresh?: PreviewRefresh, defer?: (nodeId: string) => boolean) {
     this.options.routeParams = routeParams;
     this.model = model;
     if (revision !== this.revision) {
@@ -71,6 +72,7 @@ export class PreviewService {
       const previous = [...this.states.values()];
       this.states.clear();
       this.queue = [];
+      this.stale.clear();
       this.revision = revision;
       for (const old of previous) {
         const context = old.context ?? "isolated";
@@ -81,7 +83,10 @@ export class PreviewService {
         if (this.unaffected(old, context, refresh) && this.keep(old, revision)) continue;
         const cached = this.cached(old.nodeId, context, revision, viewport);
         if (cached) this.states.set(key, cached);
-        else if (old.image) {
+        else if (old.image && defer?.(old.nodeId)) {
+          this.states.set(key, { nodeId: old.nodeId, context, viewport, status: old.status === "failed" ? "failed" : "ready", image: old.image, fidelity: old.fidelity, reason: old.reason, revision, stale: true });
+          this.stale.add(key);
+        } else if (old.image) {
           this.states.set(key, { nodeId: old.nodeId, context, viewport, status: "pending", image: old.image, fidelity: old.fidelity, revision });
           this.queue.push(key);
         }
@@ -141,6 +146,13 @@ export class PreviewService {
   request(ids: string[], context: PreviewContext = "isolated", viewport: ViewportSize = DEFAULT_VIEWPORT) {
     for (const id of ids) {
       const key = previewKey(id, context, viewport);
+      if (this.stale.has(key)) {
+        const old = this.states.get(key);
+        this.stale.delete(key);
+        this.set({ nodeId: id, context, viewport, status: "pending", image: old?.image, fidelity: old?.fidelity, revision: this.revision });
+        this.queue.push(key);
+        continue;
+      }
       if (this.states.has(key)) continue;
       const cached = this.cached(id, context, this.revision, viewport);
       if (cached) {
@@ -159,8 +171,19 @@ export class PreviewService {
     void this.drain();
   }
 
+  flush(view: "app" | "design-system") {
+    for (const key of [...this.stale]) {
+      const { nodeId, context, viewport } = parsePreviewKey(key);
+      const library = nodeId.startsWith("ds:");
+      if (view === "app" && library) continue;
+      if (view === "design-system" && !library) continue;
+      this.request([nodeId], context, viewport);
+    }
+  }
+
   retry(id: string, context: PreviewContext = "isolated", viewport: ViewportSize = DEFAULT_VIEWPORT) {
     const key = previewKey(id, context, viewport);
+    this.stale.delete(key);
     if (this.states.get(key)?.status === "pending") return;
     const subject = this.resolve(id, context);
     if (subject) fs.rmSync(this.metaFile(subject, this.revision, viewport), { force: true });

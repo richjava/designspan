@@ -40,6 +40,8 @@ The cockpit gives the agent a fixed set of instructions covering:
 - Confirming, hiding or reparenting an uncertain relationship.
 - How to write preview harnesses.
 - Inspecting the design-system files named by `get_context`, then respecting that design system, and focusing on the default state unless the request names another state.
+- Reading `.cockpit/design-system.json`, staying inside a selected design-system container, creating tokens and specimens for an empty Foundations container, keeping product behaviour on the App canvas or Component library, asking when a Foundations request needs product UI, writing supporting specimens in the host design, and asking before changing product UI the designer did not request.
+- Setup discovery: when configuration is missing, populate every node of the design system. Write the configuration, name Foundations source files and tokens, keep Iconography as Tokens and Icons, fill the Component library from components the app uses, including used primitives, keep unused library components, write a specimen for every library component, and leave pages and layouts on the App canvas.
 - Following exploration constraints on the request, such as layout, density and the aspects that may change.
 - Implementing a named secondary state while keeping the default state intact.
 - Keeping replies short.
@@ -48,7 +50,7 @@ In cockpit-driven mode these instructions are sent at the start of each session.
 
 ## 4. Requests
 
-*REQ_028, REQ_029, REQ_030, REQ_033, REQ_034, REQ_064*
+*REQ_028, REQ_029, REQ_030, REQ_033, REQ_034, REQ_064, REQ_074, REQ_075*
 
 Each request sent to the agent contains:
 
@@ -56,7 +58,7 @@ Each request sent to the agent contains:
 |---|---|
 | `requestId` | Identifier for this request |
 | `message` | The designer's text |
-| `scope` | The selected node or variation, or the application |
+| `scope` | The selected node, variation or design-system container, or the application or design system |
 | `kind` | Optional hint from a quick action, such as explore |
 | `count` | Optional number of variations |
 | `constraints` | Optional exploration constraints: keep the current layout, density, and the aspects that may change |
@@ -83,7 +85,7 @@ Operations are exposed as in-process tools to the cockpit-driven agent, and thro
 
 | Operation | Returns |
 |---|---|
-| `get_context` | The current request, scope, project summary and a design-system summary of existing files. Outside the cockpit, pass the designer's request as `message` |
+| `get_context` | The current request, scope, project summary, a design-system summary of existing files, the design-system configuration summary, and the selected design-system container when that is the scope. Outside the cockpit, pass the designer's request as `message` |
 | `get_architecture` | The architecture tree |
 | `find_nodes` | Nodes matching a name or description |
 | `get_node` | A node's source location, parent, children, other usages, preview status and any uncertain relationship |

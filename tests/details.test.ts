@@ -58,6 +58,8 @@ describe("developer details", () => {
     expect(details.diff).toContain("compact");
     expect(details.branches).toEqual({ source: "main", current: "main" });
     expect(details.log.map((entry) => entry.summary)).toEqual(["Created", "Compact card"]);
+    expect(details.log.map((entry) => entry.current)).toEqual([false, true]);
+    expect(details.log.every((entry) => typeof entry.id === "number")).toBe(true);
     expect(details.refs.some((ref) => ref.name.includes(`/variations/${id}`))).toBe(true);
   });
 

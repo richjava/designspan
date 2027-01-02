@@ -477,4 +477,17 @@ describe("requests", () => {
     expect(requests.state().unavailable).toMatch(/CURSOR_API_KEY/);
     await expect(requests.send({ message: "Hello" })).rejects.toThrow(/CURSOR_API_KEY/);
   });
+
+  it("scopes a request to a design-system container", async () => {
+    const { fallbackDesignSystemView } = await import("../src/core/design-system-types");
+    let context: { scope: { kind: string; id: string; name: string }; designSystemScope?: { id: string } } | undefined;
+    requests = new RequestService({ ...host(), designSystem: () => fallbackDesignSystemView() }, store, () => variations.line.id, fakeAgent(async (tools) => {
+      context = (await tools.find((tool) => tool.name === "get_context")!.execute({})) as typeof context;
+      await tools.find((tool) => tool.name === "report_result")!.execute({ summary: "Looked at motion." });
+    }), root);
+    await requests.send({ message: "Show the motion tokens", scope: "ds:foundations/motion" });
+    await idle();
+    expect(context?.scope).toMatchObject({ kind: "design-system", id: "ds:foundations/motion", name: "Design system › Foundations › Motion" });
+    expect(context?.designSystemScope?.id).toBe("ds:foundations/motion");
+  });
 });

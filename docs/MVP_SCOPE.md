@@ -80,7 +80,11 @@ These requirements are included with a reduced implementation. The remainder is 
 | REQ_067 | The canvas stays usable during a run | Completed in Stage 2 as queued requests |
 | REQ_038 | Building, Candidate, Failed, Preferred, Integrated, Rejected and Discarded | Completed in Stage 2 as archived variations |
 
-## 5. Deferred, not abandoned
+## 5. Current work past the MVP loop
+
+The MVP loop is in place. The next work is a design system canvas beside the application canvas: REQ_070, REQ_071, REQ_072, REQ_073, REQ_074 and REQ_075. Setup populates every design-system node, including the Component library. The Component library leads with components the app uses and marks unused library items. Iconography holds Tokens and Icons. A design-system node being edited uses the same building treatment as an App node. History follows the selected design-system container. Component library nodes enlarge like App nodes. Chat remains the way that work gets done. A colour picker, other manual token edits, Figma export, and putting `components/ui` primitives on the architecture tree stay out of this slice.
+
+## 6. Deferred, not abandoned
 
 | Capability | Stage | What the MVP must preserve |
 |---|---|---|
@@ -91,7 +95,7 @@ These requirements are included with a reduced implementation. The remainder is 
 | More frameworks (REQ_004) | S4 | Next.js code stays in the framework adapter. Stage 4 adds the Pages Router |
 | More agents (REQ_048) | S4 | Agents are reached through the agent adapter. Stage 4 adds Claude Code and Codex |
 
-## 6. Out of scope
+## 7. Out of scope
 
 - Frameworks other than Next.js, and running several Next.js apps in one cockpit.
 - Submodules and Git LFS.
@@ -99,7 +103,7 @@ These requirements are included with a reduced implementation. The remainder is 
 - Hosting, accounts and collaboration.
 - Manual visual editing.
 
-## 7. Build order
+## 8. Build order
 
 1. **Foundation:** repository setup, sample Next.js app, CLI and server.
 2. **Architecture and previews:** discovery, design-line worktree, page and component captures.
@@ -109,7 +113,7 @@ These requirements are included with a reduced implementation. The remainder is 
 6. **Agent:** Grok Build adapter, agent operations and chat.
 7. **Polish:** building animation, failure states and keyboard controls.
 
-## 8. Success criteria
+## 9. Success criteria
 
 The MVP is successful when, on a real Next.js project the developer did not build for this test:
 
@@ -121,7 +125,7 @@ The MVP is successful when, on a real Next.js project the developer did not buil
 6. The whole session needs no Git commands from the developer.
 7. The host project's build still passes.
 
-## 9. Assumptions being tested
+## 10. Assumptions being tested
 
 - Developers want to compare several implementations before choosing.
 - A visual tree of previews is a useful way to navigate an app.

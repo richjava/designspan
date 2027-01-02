@@ -59,9 +59,11 @@ interface Props {
   onContinue?: () => Promise<void>;
   onUnqueue?: (id: string) => Promise<void>;
   onChoice: (id: string, label: string) => Promise<void>;
+  exploreEnabled?: boolean;
+  showExploreControls?: boolean;
 }
 
-export function ChatPanel({ chat, scope, brief, outOfScope, designSystem, source, usages, uncertain, decisions, history, onScope, onConfirm, onHide, onCapture, onPreviewRevision, onRestoreRevision, onRestoreVariation, onPreviewVariation, onDiscardVariation, onSend, onStop, onContinue, onUnqueue, onChoice }: Props) {
+export function ChatPanel({ chat, scope, brief, outOfScope, designSystem, source, usages, uncertain, decisions, history, onScope, onConfirm, onHide, onCapture, onPreviewRevision, onRestoreRevision, onRestoreVariation, onPreviewVariation, onDiscardVariation, onSend, onStop, onContinue, onUnqueue, onChoice, exploreEnabled = true, showExploreControls = true }: Props) {
   const [text, setText] = useState("");
   const [constraints, setConstraints] = useState<ConstraintSettings>(DEFAULT_SETTINGS);
   const [focus, setFocus] = useState<NodeState>("default");
@@ -77,9 +79,10 @@ export function ChatPanel({ chat, scope, brief, outOfScope, designSystem, source
   const scoped = scope.length > 0;
   const unavailable = chat?.available === false;
   const idle = !unavailable && !scoped && !text.trim();
+  const exploreIdle = idle || !exploreEnabled;
   const send = async (kind?: string) => {
     const typed = text.trim();
-    if (kind === "explore" && !scoped && !typed) return;
+    if (kind === "explore" && (!exploreEnabled || (!scoped && !typed))) return;
     const count = kind === "explore" ? constraints.count : undefined;
     const message = typed || (kind === "explore" ? exploreMessage(constraints.count, focus) : "");
     if (!message || chat?.available === false) return;
@@ -209,85 +212,89 @@ export function ChatPanel({ chat, scope, brief, outOfScope, designSystem, source
             }
           }}
         />
-        {summary && <p className="text-caption text-text-muted">{summary}</p>}
+        {summary && showExploreControls && <p className="text-caption text-text-muted">{summary}</p>}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            disabled={unavailable || idle}
-            focusableWhenDisabled={idle}
-            tooltip={idle ? "Select a page or component first" : text.trim() ? (scoped ? `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives using this request` : `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives. The request should name the page or component.`) : `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives of this scope`}
-            onClick={() => void send("explore")}
-          >
-            {exploreLabel(constraints.count)}
-          </Button>
-          <Popover>
-            <PopoverTrigger disabled={unavailable || idle} focusableWhenDisabled={idle} tooltip={idle ? "Select a page or component first" : "Layout, density, what may change, and the number of options"}>Constraints</PopoverTrigger>
-            <PopoverContent side="top" align="start">
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <PopoverTitle>Constraints</PopoverTitle>
-                  <PopoverDescription>These limits are included in the next requests until you reset them.</PopoverDescription>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-caption font-medium text-text">Layout</p>
-                  <SegmentedControl
-                    label="Layout"
-                    value={constraints.layout}
-                    onChange={setLayout}
-                    options={[{ value: "keep", label: "Keep current" }, { value: "change", label: "May change" }]}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-caption font-medium text-text">Density</p>
-                  <SegmentedControl
-                    label="Density"
-                    value={constraints.density}
-                    onChange={setDensity}
-                    options={[{ value: "keep", label: "Keep" }, { value: "compact", label: "Compact" }, { value: "comfortable", label: "Comfortable" }, { value: "spacious", label: "Spacious" }]}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p id="constraint-aspects" className="text-caption font-medium text-text">May change</p>
-                  <CheckboxGroup aria-labelledby="constraint-aspects" value={constraints.mayChange} onValueChange={(next) => setMayChange(next)}>
-                    {ASPECTS.map((aspect) => (
-                      <label key={aspect} className="flex items-center gap-2 text-body text-text">
-                        <Checkbox value={aspect} disabled={aspect === "layout" && constraints.layout === "keep"} />
-                        {ASPECT_LABELS[aspect]}
-                      </label>
+          {showExploreControls && (
+            <>
+              <Button
+                type="button"
+                disabled={unavailable || exploreIdle}
+                focusableWhenDisabled={exploreIdle}
+                tooltip={!exploreEnabled ? "Foundations work is a direct edit. Ask in chat." : idle ? "Select a page or component first" : text.trim() ? (scoped ? `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives using this request` : `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives. The request should name the page or component.`) : `Ask for ${constraints.count === 3 ? "three" : constraints.count} alternatives of this scope`}
+                onClick={() => void send("explore")}
+              >
+                {exploreLabel(constraints.count)}
+              </Button>
+              <Popover>
+                <PopoverTrigger disabled={unavailable || idle} focusableWhenDisabled={idle} tooltip={idle ? "Select a page or component first" : "Layout, density, what may change, and the number of options"}>Constraints</PopoverTrigger>
+                <PopoverContent side="top" align="start">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-1">
+                      <PopoverTitle>Constraints</PopoverTitle>
+                      <PopoverDescription>These limits are included in the next requests until you reset them.</PopoverDescription>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-caption font-medium text-text">Layout</p>
+                      <SegmentedControl
+                        label="Layout"
+                        value={constraints.layout}
+                        onChange={setLayout}
+                        options={[{ value: "keep", label: "Keep current" }, { value: "change", label: "May change" }]}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-caption font-medium text-text">Density</p>
+                      <SegmentedControl
+                        label="Density"
+                        value={constraints.density}
+                        onChange={setDensity}
+                        options={[{ value: "keep", label: "Keep" }, { value: "compact", label: "Compact" }, { value: "comfortable", label: "Comfortable" }, { value: "spacious", label: "Spacious" }]}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <p id="constraint-aspects" className="text-caption font-medium text-text">May change</p>
+                      <CheckboxGroup aria-labelledby="constraint-aspects" value={constraints.mayChange} onValueChange={(next) => setMayChange(next)}>
+                        {ASPECTS.map((aspect) => (
+                          <label key={aspect} className="flex items-center gap-2 text-body text-text">
+                            <Checkbox value={aspect} disabled={aspect === "layout" && constraints.layout === "keep"} />
+                            {ASPECT_LABELS[aspect]}
+                          </label>
+                        ))}
+                      </CheckboxGroup>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-caption font-medium text-text">Options</p>
+                      <SegmentedControl
+                        label="Number of options"
+                        value={String(constraints.count)}
+                        onChange={setCount}
+                        options={COUNTS.map((count) => ({ value: String(count), label: String(count) }))}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Button type="button" variant="ghost" onClick={() => setConstraints(DEFAULT_SETTINGS)}>Reset</Button>
+                      <PopoverClose>Done</PopoverClose>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <Menu>
+                <MenuTrigger disabled={unavailable || idle} focusableWhenDisabled={idle} tooltip={idle ? "Select a page or component first" : "Default state, or hover, focus and other states"}>{NODE_STATE_LABELS[focus]}</MenuTrigger>
+                <MenuContent side="top" align="start">
+                  <MenuRadioGroup name="exploration-state" value={focus} onValueChange={(next) => NODE_STATES.includes(next as NodeState) && setFocus(next as NodeState)}>
+                    {NODE_STATES.map((value) => (
+                      <MenuRadioItem key={value} value={value} closeOnSelect>
+                        <MenuItemIndicator keepMounted>
+                          <Check aria-hidden="true" />
+                        </MenuItemIndicator>
+                        {NODE_STATE_LABELS[value]}
+                      </MenuRadioItem>
                     ))}
-                  </CheckboxGroup>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-caption font-medium text-text">Options</p>
-                  <SegmentedControl
-                    label="Number of options"
-                    value={String(constraints.count)}
-                    onChange={setCount}
-                    options={COUNTS.map((count) => ({ value: String(count), label: String(count) }))}
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <Button type="button" variant="ghost" onClick={() => setConstraints(DEFAULT_SETTINGS)}>Reset</Button>
-                  <PopoverClose>Done</PopoverClose>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Menu>
-            <MenuTrigger disabled={unavailable || idle} focusableWhenDisabled={idle} tooltip={idle ? "Select a page or component first" : "Default state, or hover, focus and other states"}>{NODE_STATE_LABELS[focus]}</MenuTrigger>
-            <MenuContent side="top" align="start">
-              <MenuRadioGroup name="exploration-state" value={focus} onValueChange={(next) => NODE_STATES.includes(next as NodeState) && setFocus(next as NodeState)}>
-                {NODE_STATES.map((value) => (
-                  <MenuRadioItem key={value} value={value} closeOnSelect>
-                    <MenuItemIndicator keepMounted>
-                      <Check aria-hidden="true" />
-                    </MenuItemIndicator>
-                    {NODE_STATE_LABELS[value]}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuContent>
-          </Menu>
+                  </MenuRadioGroup>
+                </MenuContent>
+              </Menu>
+            </>
+          )}
           <span className="flex-1" />
           {running && <IconButton label="Stop" onClick={() => void onStop()}><Square aria-hidden="true" /></IconButton>}
           <Button type="submit" variant="primary" disabled={!text.trim() || chat?.available === false}>Send</Button>

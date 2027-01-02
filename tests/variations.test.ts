@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ArchitectureModel } from "../src/core/architecture/types";
 import { Store } from "../src/core/state/store";
+import { fallbackDesignSystemView } from "../src/core/design-system-types";
 import { DESIGN, isDesignSystemFile, letterFor, VariationService } from "../src/core/variations/service";
 import { Repo } from "../src/git/repo";
 
@@ -171,6 +172,44 @@ describe("variations", () => {
     service.finishEdit(DESIGN, "Untagged styles");
     expect(service.revisionHistory("card").revisions.map((revision) => revision.summary)).toEqual(["Untagged card"]);
     expect(service.revisionHistory(null).revisions.map((revision) => revision.summary)).toEqual(["Untagged styles", "Untagged card", "Started"]);
+  });
+
+  it("scopes history to a design-system container and its descendants", () => {
+    const view = fallbackDesignSystemView();
+    view.roots[0]!.children.find((child) => child.id === "ds:foundations/color")!.files = ["globals.css"];
+    view.roots[1]!.children = [{
+      id: "ds:library/header",
+      path: "library/header",
+      label: "Header",
+      kind: "component",
+      files: ["header.tsx"],
+      tokens: [],
+      icons: [],
+      children: [],
+      source: "header.tsx",
+      exportName: "Header",
+      empty: false,
+    }];
+    view.roots[1]!.empty = false;
+    service = new VariationService({ repo, store, root, architecture: () => model, designSystem: () => view });
+    write(service.openEdit(DESIGN, "ds:foundations/color"), "globals.css", ":root { --accent: red; }\n");
+    service.finishEdit(DESIGN, "Colour tokens");
+    const colourId = service.line.revisionId!;
+    write(service.openEdit(DESIGN, "ds:foundations/color"), "globals.css", ":root { --accent: green; }\n");
+    service.finishEdit(DESIGN, "Later colour");
+    write(service.openEdit(DESIGN, "card"), "card.tsx", "first\n");
+    service.finishEdit(DESIGN, "First card");
+    write(service.openEdit(DESIGN, "ds:library/header"), "header.tsx", "header\n");
+    service.finishEdit(DESIGN, "Header specimen");
+    expect(service.revisionHistory("ds:foundations/color").revisions.map((revision) => revision.summary)).toEqual(["Later colour", "Colour tokens"]);
+    expect(service.revisionHistory("ds:foundations").revisions.map((revision) => revision.summary)).toEqual(["Later colour", "Colour tokens"]);
+    expect(service.revisionHistory("ds:library/header").revisions.map((revision) => revision.summary)).toEqual(["Header specimen"]);
+    expect(service.revisionHistory("card").revisions.map((revision) => revision.summary)).toEqual(["First card"]);
+    expect(service.revisionHistory("ds:").revisions.map((revision) => revision.summary)).toEqual(["Header specimen", "First card", "Later colour", "Colour tokens", "Started"]);
+    expect(service.restoreRevision("ds:foundations/color", colourId)).toBe("Colour tokens");
+    expect(show(service.line.current, "globals.css")).toBe(":root { --accent: red; }");
+    expect(show(service.line.current, "card.tsx")).toBe("first");
+    expect(show(service.line.current, "header.tsx")).toBe("header");
   });
 
   it("restores only icon files when icon is selected", () => {

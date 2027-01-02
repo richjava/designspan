@@ -70,6 +70,7 @@ Everything runs on the developer's machine. The cockpit server is a single Node.
 |---|---|---|
 | `.cockpit/config.json` | Project configuration | Yes |
 | `.cockpit/architecture.json` | Architecture metadata | Yes |
+| `.cockpit/design-system.json` | Design-system container tree, source files and library components | Yes |
 | `.cockpit/previews/` | Preview harnesses and fixtures | Yes |
 | `.cockpit/AGENTS.md` | Agent instructions for external mode | Yes |
 | Git directory, `cockpit/` | Cockpit state and capture cache | No |
@@ -125,6 +126,8 @@ Turns chat messages into agent work.
 - Holds the conversation. Further requests are queued until the current one finishes.
 - Attaches the current scope, any exploration constraints and the chosen state to each request, including a queued request.
 - Summarises the host project's design-system sources from the design workspace for `get_context`. The summary lists existing file paths and does not copy token values or write a second copy of those files.
+- Resolves a design-system container as a request scope, including empty containers. `get_context` then returns that container and a configuration summary that still points at source files.
+- On first start, if `.cockpit/design-system.json` is missing and chat is available, seeds Foundations tokens and the full Component library, then runs a setup discovery request that populates every node. If the agent is unavailable, writes the default Foundations skeleton with discovered tokens and the full library. Later loads reread token values and specimens from the design-line implementation, write any missing used library components into the configuration, and mark unused library entries.
 - After a stop or a failure, queued requests stay paused until the designer continues them.
 - Tracks which cards are building.
 - On completion, asks the variation service to save the result as a revision and the preview service to refresh.
@@ -152,6 +155,7 @@ Cockpit state is kept in an embedded SQLite database inside the repository's Git
 | **Variation** | id, exploration id, scope, letter, name, brief, baseline commit, parent variation id, status, failure reason, agent report, out-of-scope files, design-system files, current revision, state |
 | **Revision** | id, owner (design line or variation), commit, previous revision, request id, summary, status changes it caused, whether it is an undo boundary |
 | **Decision** | variation id, action, commit, created at |
+| **Design system configuration** | version, setup state, container tree with ids, labels, kinds, children, source files, token names, component paths and optional specimen paths |
 | **Decision record** | exploration, scope, brief, baseline, outcome, chosen variation, and each variation's report and capture |
 | **Request** | id, message, requested scope, resolved scope, kind, count, constraints, state, status, agent report |
 | **Capture** | node or variation, commit, context, viewport, state, fidelity, image path |
@@ -195,7 +199,7 @@ Running a Next.js dev server for every variation would be slow and use a lot of 
 - Render jobs are queued, with visible cards first.
 - Captures are cached by commit, node, context, viewport and state, so an unchanged preview is never rendered twice. Design-line cards stay on the default state. A variation capture uses the state recorded on that variation.
 - When the design line moves, the previous capture stays visible while the new one renders.
-- After a design-line change, only affected previews recapture: the nodes whose source changed, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. A shared helper or global stylesheet recaptures every preview.
+- After a design-line change, a change register records foundation, component and helper files. Affected previews recapture: the nodes whose source changed, importers of those files, other usages of the same component, their parents, and pages that include a changed layout. Unrelated cards keep their captures. A foundation stylesheet recaptures rendered previews that use those tokens. Recapture of the hidden canvas waits until that view is shown.
 - If Apply moves the design line onto a commit whose tree matches the previous design, existing captures are retargeted to the new commit and nothing is recaptured.
 
 ### 8.2 Page previews
@@ -302,18 +306,20 @@ If an edit leaves files outside the scope, the cockpit gives the agent one corre
 
 ## 11. Cockpit UI
 
-*REQ_019 to REQ_026, REQ_060, REQ_069*
+*REQ_019 to REQ_026, REQ_060, REQ_069, REQ_070, REQ_072*
 
 - A React single-page application.
 - The interface is built on the design system in `DESIGN_SYSTEM.md`, using UI SDK and Tailwind CSS.
 - The cockpit is operable by keyboard and exposes landmarks, accessible names and live chat updates for assistive technology.
 - The top bar and `?` open a dialog that lists the current keyboard shortcuts, using the modifier labels of the current machine.
-- A developer details panel, closed by default, shows source, file changes, branch names and the revision log. Opening a source file launches the editor without changing the working tree.
+- A developer details panel, closed by default, overlays the cockpit and shows logs, labelled file changes and diffs, branch names and cockpit refs. It can be resized from the top edge. Opening a source file from the enlarged preview launches the editor without changing the working tree.
 - The outline search field jumps to a node by name or path. Cmd/Ctrl+K focuses it, expanding Navigator first if that sidebar is collapsed.
 - Navigator and Chat are resizable sidebars that can collapse to a narrow rail. The saved layout, including a collapsed sidebar, is restored on the next visit.
 - The top-bar Commit action writes the design line to the source branch. The Git operation remains Apply.
 - When code changes outside the cockpit, the architecture and previews refresh from the event stream.
 - The canvas uses React Flow for panning, zooming and custom node cards, with a tree layout algorithm computing positions. Zoom ranges from 0.1 to 6. Fit to view stays at most at 1.
+- A separate design-system canvas shows nested containers, foundation tables and library specimens. Iconography holds Tokens and Icons; icon files are served from the design worktree so the canvas can show the actual images. The library leads with used app components and marks unused entries. A design-system container being edited uses the same building treatment as an App node. Library specimens enlarge through the same preview overlay as App nodes. An enlarged variation shows Choose, which closes the overlay and then chooses that variation. The enlarged preview also has Source, which opens the selected node's source file. Icons on the design-system canvas are drawn in the cockpit text colour. Developer details overlays the cockpit as a resizable panel. The application canvas keeps tree layout, variation cards and keyboard neighbours.
+- The top-bar App / Design system switch changes the canvas, Navigator and chat scope. The chosen view is stored with the other canvas view state and restored on the next load. Selection ids for containers use the `ds:` prefix. History follows the selected design-system container, including its descendants, and restoring from that container puts its files back.
 - The UI reads state from the server and receives updates over a server-sent event stream.
 - The server is authoritative. The UI shows that an action is in progress and updates from the server's reply, reporting any failure in a notice.
 
@@ -323,7 +329,7 @@ The cockpit server exposes:
 
 - A JSON API for the UI. Design actions are sent to `/api/design/<action>`: `undo`, `redo`, `choose`, `discard`, `restore`, `duplicate`, `retry`, `apply`, `details`, `open-source`, `history`, `preview-revision` and `restore-revision`. Chat requests are sent to `/api/chat`. A running request is stopped with `/api/chat/stop`. Queued requests can be removed with `/api/chat/unqueue` and continued with `/api/chat/continue`.
 - An event stream for state changes, preview updates and chat progress.
-- Image endpoints for captures.
+- Image endpoints for captures and host icon files.
 - The MCP endpoint for agents, and `/api/ops` for the command-line equivalents.
 - `/api/selection` so an external agent can read the current scope.
 

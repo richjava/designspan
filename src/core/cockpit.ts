@@ -13,7 +13,7 @@ import { isPreviewContext, type PreviewContext } from "./previews/context";
 import { DEFAULT_VIEWPORT, isDefaultViewport, parseViewport, sameViewport, type ViewportSize } from "./previews/viewport";
 import { watchHost } from "./watch";
 import { ensureGeneratedHarnesses } from "./previews/harness";
-import { previewRefresh } from "./previews/affect";
+import { changeRegister } from "./previews/register";
 import { PreviewService } from "./previews/service";
 import type { LivePreview, PreviewState } from "./previews/types";
 import { VariationPreviews } from "./previews/variations";
@@ -25,6 +25,18 @@ import { Store } from "./state/store";
 import { developerDetails, openSourceFile, sourceFile } from "./details";
 import { DESIGN, VariationService } from "./variations/service";
 import { variationKey, type ApplyOptions } from "./variations/types";
+import {
+  DESIGN_SYSTEM_REFRESH_MESSAGE,
+  DESIGN_SYSTEM_SETUP_MESSAGE,
+  ensureDesignSystemConfig,
+  iconFilePath,
+  loadDesignSystemView,
+  needsDesignSystemDiscovery,
+  sourceStamp,
+  withLibraryNodes,
+  type DesignSystemView,
+} from "./design-system-canvas";
+import { isDesignSystemId } from "./design-system-types";
 
 export class Cockpit {
   readonly name: string;
@@ -35,6 +47,7 @@ export class Cockpit {
   readonly variationPreviews: VariationPreviews;
   readonly requests: RequestService;
   model!: ArchitectureModel;
+  designSystem!: DesignSystemView;
   emit: (event: string, data: unknown) => void = () => {};
   private worktree: string;
   private workspace: string;
@@ -45,6 +58,10 @@ export class Cockpit {
   private hostStamp = "";
   private pendingHost = false;
   private ingesting = false;
+  private sourceStamp = "";
+  private discoveryQueued = false;
+  private canvasView: "app" | "design-system" = "app";
+  changeRegister?: ReturnType<typeof changeRegister>;
 
   constructor(private projectDir: string, private adapter: FrameworkAdapter, agent: AgentAdapter = grokBuild) {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectDir, "package.json"), "utf8"));
@@ -61,6 +78,7 @@ export class Cockpit {
       root,
       generatedFiles: adapter.generatedFiles,
       architecture: () => this.model,
+      designSystem: () => this.designSystem,
       onChange: () => this.sync(),
     });
     prepareRenderWorkspace(this.repo, this.worktree, this.variations.line.current);
@@ -88,6 +106,7 @@ export class Cockpit {
         framework: this.adapter.id,
         projectDir,
         model: () => this.model,
+        designSystem: () => this.designSystem,
         variations: this.variations,
         designWorkspace: () => this.workspace,
         workspaceRoot: () => root,
@@ -112,6 +131,7 @@ export class Cockpit {
       root,
       () => this.resetIdleWorkspaces(),
     );
+    this.load();
   }
 
   private focus?: string;
@@ -132,18 +152,28 @@ export class Cockpit {
     this.model.nodes[this.model.rootId]!.name = this.name;
     if (previous) {
       const removed = Object.values(previous.nodes)
-        .filter((node) => node.id !== previous.rootId && !this.model.nodes[node.id] && (!node.parentId || node.parentId === previous.rootId || !!this.model.nodes[node.parentId]))
+        .filter((node) => !node.id.startsWith("ds:") && node.id !== previous.rootId && !this.model.nodes[node.id] && (!node.parentId || node.parentId === previous.rootId || !!this.model.nodes[node.parentId]))
         .map((node) => usagePath(previous, node.id) || node.name);
       if (removed.length) this.model.warnings.push(`Removed: ${removed.join(", ")}`);
     }
-    this.architectureDirty = !previous || JSON.stringify({ rootId: previous.rootId, nodes: previous.nodes, warnings: previous.warnings }) !== JSON.stringify({ rootId: this.model.rootId, nodes: this.model.nodes, warnings: this.model.warnings });
+    const architectureNodes = (model: ArchitectureModel) => Object.fromEntries(Object.entries(model.nodes).filter(([id]) => !id.startsWith("ds:")));
+    this.architectureDirty = !previous || JSON.stringify({ rootId: previous.rootId, nodes: architectureNodes(previous), warnings: previous.warnings.filter((warning) => !warning.startsWith("Removed:")) }) !== JSON.stringify({ rootId: this.model.rootId, nodes: architectureNodes(this.model), warnings: this.model.warnings });
+    this.loadDesignSystem();
+    const previewModel = withLibraryNodes(this.model, this.designSystem);
+    const previousPreview = previous ? withLibraryNodes(previous, this.designSystem) : undefined;
+    const register = previousPreview && previousRevision && previousRevision !== revision
+      ? this.repo.tree(previousRevision) === this.repo.tree(revision)
+        ? undefined
+        : changeRegister(this.repo.changedFiles(previousRevision, revision), this.repo.appRel, previousPreview, previewModel, dir)
+      : undefined;
+    this.changeRegister = register;
     const refresh = previous && previousRevision && previousRevision !== revision
       ? this.repo.tree(previousRevision) === this.repo.tree(revision)
         ? new Set<string>()
-        : previewRefresh(this.repo.changedFiles(previousRevision, revision), this.repo.appRel, previous, this.model)
+        : register?.refresh
       : undefined;
-    this.previews.load(this.model, revision, metadata.routeParams ?? {}, refresh);
-    this.renderer.setModel(this.model);
+    this.previews.load(previewModel, revision, metadata.routeParams ?? {}, refresh, (id) => this.deferPreview(id));
+    this.renderer.setModel(previewModel);
     this.renderer.setRouteParams(metadata.routeParams ?? {});
     this.variationPreviews.setModel();
     this.syncVariations();
@@ -198,6 +228,7 @@ export class Cockpit {
       this.variations.refresh();
       this.load();
       this.emit("design", this.snapshot(true));
+      void this.maybeDiscover(false);
     } catch (error) {
       this.variations.warning = error instanceof Error ? error.message : String(error);
       this.emit("design", this.snapshot());
@@ -213,6 +244,8 @@ export class Cockpit {
       previews: this.all(),
       warning: this.variations.warning ?? this.model?.warnings[0],
       chat: { ...chat, focus: this.focus ?? chat.focus },
+      designSystem: this.designSystem,
+      changeRegister: this.changeRegister ? { foundations: this.changeRegister.foundations, components: this.changeRegister.components, helpers: this.changeRegister.helpers } : undefined,
       ...(withArchitecture ? { architecture: this.model } : {}),
     };
   }
@@ -274,6 +307,15 @@ export class Cockpit {
     this.requests.setSelection(id);
   }
 
+  setCanvasView(view: "app" | "design-system") {
+    this.canvasView = view;
+    this.previews.flush(view);
+  }
+
+  private deferPreview(id: string) {
+    return this.canvasView === "design-system" ? !id.startsWith("ds:") : id.startsWith("ds:");
+  }
+
   call(name: string, args: Record<string, unknown> = {}) {
     return this.requests.call(name, args);
   }
@@ -299,8 +341,9 @@ export class Cockpit {
     prepareRenderWorkspace(this.repo, this.worktree, current);
     this.shown = current;
     if (this.model) {
-      ensureGeneratedHarnesses(this.workspace, this.model);
-      this.previews.load(this.model, current);
+      const previewModel = withLibraryNodes(this.model, this.designSystem);
+      ensureGeneratedHarnesses(this.workspace, previewModel);
+      this.previews.load(previewModel, current);
     }
   }
 
@@ -310,6 +353,42 @@ export class Cockpit {
     this.hostStamp = this.stamp();
     this.pendingHost = false;
     return this.model;
+  }
+
+  startDiscovery() {
+    void this.maybeDiscover(true);
+  }
+
+  private loadDesignSystem() {
+    if (this.requests) ensureDesignSystemConfig(this.workspace, { agentAvailable: this.requests.state().available, model: this.model });
+    this.designSystem = loadDesignSystemView(this.workspace, this.model);
+    const nextStamp = sourceStamp(this.workspace);
+    const filesChanged = !!this.sourceStamp && this.sourceStamp !== nextStamp;
+    this.sourceStamp = nextStamp;
+    if (this.model) Object.assign(this.model.nodes, withLibraryNodes(this.model, this.designSystem).nodes);
+    if (filesChanged && this.designSystem.setup === "ready") this.discoveryQueued = true;
+  }
+
+  private async maybeDiscover(startup: boolean) {
+    if (!this.requests || this.requests.state().available === false || this.requests.state().running) return;
+    const startupNeed = startup && needsDesignSystemDiscovery(this.workspace);
+    if (!startupNeed && !this.discoveryQueued) return;
+    this.discoveryQueued = false;
+    try {
+      await this.requests.send({
+        message: startupNeed ? DESIGN_SYSTEM_SETUP_MESSAGE : DESIGN_SYSTEM_REFRESH_MESSAGE,
+        scope: "ds:",
+        kind: startupNeed ? "setup" : "refresh-design-system",
+      });
+    } catch {
+      ensureDesignSystemConfig(this.workspace, { agentAvailable: false, model: this.model });
+      this.loadDesignSystem();
+      this.emit("design", this.snapshot(true));
+    }
+  }
+
+  iconPath(file: string) {
+    return iconFilePath(this.workspace, file);
   }
 
   all() {
@@ -396,8 +475,8 @@ export class Cockpit {
 
   private async previewRevision(id: string | null, revisionId: number) {
     const { revision, nodeId } = this.variations.historyRevision(id, revisionId);
-    const previewId = nodeId && this.model.nodes[nodeId] ? nodeId : Object.values(this.model.nodes).find((node) => node.type === "page")?.id;
-    if (!previewId || !this.model.nodes[previewId]) throw new Error("Select a node to preview this revision.");
+    const previewId = nodeId && this.model.nodes[nodeId] ? nodeId : nodeId && isDesignSystemId(nodeId) ? null : Object.values(this.model.nodes).find((node) => node.type === "page")?.id;
+    if (!previewId || !this.model.nodes[previewId]) throw new Error(nodeId && isDesignSystemId(nodeId) ? "This revision could not be previewed." : "Select a node to preview this revision.");
     const node = this.model.nodes[previewId]!;
     const recorded = id?.startsWith("variation:") ? this.variations.variation(id.slice("variation:".length)).state : "default";
     const cached = this.previews.cachedAt(node, revision.commit, DEFAULT_VIEWPORT, recorded) ?? this.renderer.cachedAt(node, revision.commit, DEFAULT_VIEWPORT, recorded);

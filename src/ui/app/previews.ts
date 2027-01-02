@@ -51,7 +51,8 @@ export function usePreviews(onDesign: (state: Partial<ProjectState>) => void, on
     (ids: string[], context: PreviewContext = "isolated", viewport: ViewportSize = DEFAULT_VIEWPORT) => {
       const missing = ids.filter((id) => {
         const key = previewKey(id, context, viewport);
-        return !latest.current[key] && !requested.current.has(key);
+        const current = latest.current[key];
+        return (!current || current.stale) && !requested.current.has(key);
       });
       if (!missing.length) return;
       for (const id of missing) requested.current.add(previewKey(id, context, viewport));

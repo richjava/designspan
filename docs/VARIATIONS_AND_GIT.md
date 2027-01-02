@@ -87,7 +87,7 @@ The cockpit keeps an ordered list of revisions for each owner and a pointer to t
 
 - Undo moves the pointer back. Redo moves it forward.
 - A new edit after an undo starts a new path. The abandoned revisions are kept until cleanup.
-- Restoring an older revision from history creates a new revision with that content. The history list shows those revisions by their request, and selecting one previews it. With a node selected, restore copies that node's in-scope files from the chosen revision and leaves other files as they are. With nothing selected, or with a variation selected, restore uses the whole snapshot.
+- Restoring an older revision from history creates a new revision with that content. The history list shows those revisions by their request, and selecting one previews it. With a node or design-system container selected, restore copies that item's in-scope files from the chosen revision and leaves other files as they are. With nothing selected, or with a variation selected, restore uses the whole snapshot.
 - The starting revision, a revision that brings in outside changes and the revision created by Apply are boundaries. Undo stops at them.
 
 ### 5.3 Concurrency
@@ -235,10 +235,10 @@ While the cockpit is open, it watches the source branch and working tree. The de
 
 The main interface uses design language. A developer panel, closed by default, can show the technical record behind the current selection.
 
-- The source file of the selected node, which can be opened in the editor.
-- The files and diff of a selected variation, or of the design line when a node is selected.
-- The source branch, the checked-out branch and the private cockpit refs.
-- The revision log, with short commit names.
+- The files and diff of a selected variation, or of the design line when a node is selected, labelled as Files and Diff.
+- The source branch, the currently checked-out branch marked Current, and the private cockpit refs. This is not a list of recently visited branches.
+- The revision log, with short commit names. Hovering an earlier revision shows Restore.
+- The panel overlays the cockpit and can be resized from its top edge. Opening the selected node's source file is done from **Source** on the enlarged preview.
 
 ## 13. Removing the cockpit
 

@@ -13,6 +13,8 @@ import { describeConstraints, parseConstraints, type ExplorationConstraints } fr
 import { describeNodeState, optionalNodeState, type NodeState } from "../variations/states";
 import { AgentOperations } from "./operations";
 import type { ActiveRequest, RequestHost, ScopeInfo } from "./types";
+import { loadDesignSystemView } from "../design-system-canvas";
+import { designSystemPath, designSystemScopeName, findContainer, isDesignSystemId } from "../design-system-types";
 
 function usagesOf(model: ArchitectureModel, nodeId: string) {
   const usages = otherUsages(model, nodeId).map((usage) => ({ id: usage.id, name: usage.name, path: usagePath(model, usage.id) }));
@@ -123,6 +125,7 @@ export class RequestService {
     const scope = request.scope;
     if (scope.variationId) ids.add(variationKey(scope.variationId));
     else if (scope.nodeId) ids.add(scope.nodeId);
+    else if (scope.kind === "design-system" && scope.id) ids.add(scope.id);
     if (this.focusId) ids.add(this.focusId);
     for (const target of request.opened) {
       const id = target === DESIGN ? (this.focusId ?? scope.nodeId) : variationKey(target);
@@ -275,6 +278,7 @@ export class RequestService {
 
   private resolveScope(scope: string | null): ScopeInfo {
     const model = this.host.model();
+    if (scope && isDesignSystemId(scope)) return this.designSystemScope(scope);
     if (!scope || scope === model.rootId) return { id: model.rootId, kind: "application", nodeId: model.rootId, variationId: null, name: this.host.name };
     if (scope.startsWith("variation:")) {
       const variation = this.host.variations.variation(scope.slice("variation:".length));
@@ -284,6 +288,25 @@ export class RequestService {
     const node = model.nodes[scope];
     if (!node) return { id: model.rootId, kind: "application", nodeId: model.rootId, variationId: null, name: this.host.name };
     return { id: node.id, kind: "node", nodeId: node.id, variationId: null, name: node.name, source: node.definition?.source, parent: node.parentId ? model.nodes[node.parentId]?.name : undefined, otherUsages: usagesOf(model, node.id) };
+  }
+
+  private designSystemScope(scope: string): ScopeInfo {
+    const view = this.host.designSystem?.() ?? loadDesignSystemView(this.host.designWorkspace());
+    const container = findContainer(view, scope);
+    if (!container) return { id: "ds:", kind: "design-system", nodeId: null, variationId: null, name: "Design system", path: "", files: [], items: view.roots.map((item) => ({ id: item.id, label: item.label, kind: item.kind })) };
+    const library = container.kind === "component" ? container.id : null;
+    return {
+      id: container.id,
+      kind: "design-system",
+      nodeId: library && this.host.model().nodes[library] ? library : null,
+      variationId: null,
+      name: designSystemScopeName(view, container.id),
+      path: designSystemPath(container.id),
+      source: container.source ? { file: container.source, line: 1 } : container.files[0] ? { file: container.files[0], line: 1 } : undefined,
+      parent: container.path.includes("/") ? container.path.split("/").slice(0, -1).join("/") : undefined,
+      files: container.files,
+      items: container.children.map((item) => ({ id: item.id, label: item.label, kind: item.kind })),
+    };
   }
 
   private async run(request: ActiveRequest) {

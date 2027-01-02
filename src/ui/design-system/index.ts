@@ -8,6 +8,7 @@ export * from "./primitives/menu";
 export * from "./primitives/collapsible";
 export * from "./primitives/overflow-line";
 export * from "./primitives/layout";
+export * from "./primitives/table";
 export { colorScheme } from "./theme";
 export * from "./primitives/dialog";
 export * from "./primitives/toast";

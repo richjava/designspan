@@ -382,12 +382,12 @@ This is the record of significant product and technical decisions. New decisions
 
 ## DEC_042 --- Developer details stay behind a closed panel
 
-**Date:** 31 December 2026 · **Status:** Accepted
+**Date:** 31 December 2026 · **Status:** Superseded in part by DEC_091
 
 - **Decision:** Git branches, refs, diffs and commit names appear only in a developer details panel that starts closed. The main interface keeps Saved, Undo and Apply. Opening a source file launches the editor and does not change the working tree.
 - **Reason:** Stage 2 completes REQ_043 so developers can inspect version-control details without putting Git mechanics in the design workflow.
 - **Alternatives:** Showing commit names on cards; a Git view as a fourth permanent column.
-- **Consequences:** The panel is fetched when opened and follows the current selection. The designer can open the selected node's source file from that panel.
+- **Consequences:** The panel is fetched when opened and follows the current selection. Opening a source file later moved to the enlarged preview. See DEC_091.
 
 ## DEC_043 --- Revision history is browsable from the selected node
 
@@ -730,3 +730,102 @@ This is the record of significant product and technical decisions. New decisions
 - **Reason:** The canvas already shows a node's variations side by side. The overlay needed a separate selection, stayed on still captures, and did not match chat scope.
 - **Alternatives:** Keep the overlay and make it live; keep multi-select only for chat scope.
 - **Consequences:** One card is selected at a time. Chat scope stays on that card. Comparing two cards from different parts of the tree is no longer a cockpit action.
+
+## DEC_081 --- Design system canvas beside the app canvas
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** The cockpit gains a Design system view beside the application canvas. Nested labelled containers, Navigator and chat scope follow that view. The agent owns setup and the committed `.cockpit/design-system.json` configuration. Host code stays the source of token values and component specimens. Manual colour pickers and other token edits are deferred.
+- **Reason:** Designers need to inspect and change the host design system in the same cockpit, including empty foundations they want the agent to create. A separate view keeps the architecture tree intact, and agent-owned setup matches the rest of the product.
+- **Alternatives:** Put `components/ui` into the architecture tree; edit tokens with cockpit controls; copy the whole system into agent context.
+- **Consequences:** App and Design system share chat. Selection ids such as `ds:foundations/color` are first-class scope. Library primitives stay off the architecture tree. Colour pickers, Figma export and architecture-tree primitives stay out of this slice.
+
+## DEC_082 --- Focused preview refresh and Foundations stay token-scoped
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** Clicking unoccupied space selects a design-system container. Design system chat keeps Send and Stop. Foundations hold tokens. A product-behaviour request in Foundations asks whether to change tokens, the app, or both. Preview recapture uses a change register of foundation, component and helper files, follows importers, and bubbles up the tree. The hidden canvas can wait until it is shown. The top bar shows Updating previews while captures refresh.
+- **Reason:** Designers need a larger hit target, quieter Design system chat, and a clear place for motion behaviour. Recapturing every preview after a local component change is slower than the work requires.
+- **Alternatives:** An Apply to app button; a separate interaction playground view; recapturing every preview after any design-system change.
+- **Consequences:** App and Component library share the same components on the design line. Foundation token tables update from code immediately. Captures of the other view refresh when that view is shown.
+
+## DEC_083 --- Component library leads with used app components
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** The Component library represents reusable host definitions, starting with components the app uses. Used primitives that stay off the App tree still appear in the library. Unused library components remain and are marked Unused. Pages and layouts stay on the App canvas. Setup and populate start from used app components. The cockpit merges used definitions on load so an existing configuration still shows them.
+- **Reason:** After populate, the fixture library listed unused primitives and omitted the product components the App tree already showed. The library is useful when it matches what the app actually uses.
+- **Alternatives:** Keep the library as `components/ui` only; copy the App tree onto the library, including pages and layouts.
+- **Consequences:** Header, Sidebar and other used product components appear in the library. Button stays if it is in the library, marked Unused until the app uses it. App and library still share source on the design line.
+
+## DEC_084 --- Setup populates every design-system node
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** Setup populates every node of the design system, including Foundations tokens and the full Component library. The cockpit seeds that tree, with discovered tokens and used plus unused library components, before the agent runs and writes any still-missing library entries on later loads. The agent names files, tokens and specimens, and does not leave the library for a later populate request.
+- **Reason:** A finished setup that fills Foundations and leaves the library incomplete still hides the system the designer needs to inspect.
+- **Alternatives:** Keep library population as a separate chat request; show used components only in the canvas without writing them into the configuration.
+- **Consequences:** After setup, `.cockpit/design-system.json` lists the Foundations containers and the Component library. An older ready configuration that omitted used components is completed on the next load.
+
+## DEC_085 --- Design system building state and Iconography nodes
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** A design-system container being edited uses the same building treatment as an App node: shimmer, glow, a Building badge, and a Working mark in Navigator. Iconography is a group with Tokens and Icons. Icons shows the actual icon images, and a size table when those icons have different sizes. Older Iconography token sets are converted on load.
+- **Reason:** Designers need the same signal that work is happening on the design system as on the app. Iconography is both system values and the icons themselves.
+- **Alternatives:** Keep Iconography as one token table; show icon file paths instead of images.
+- **Consequences:** Chat on Motion or a library component shimmers that container. Icon files are served from the design worktree. Empty Tokens or Icons stay selectable.
+
+## DEC_086 --- Remember the App / Design system view
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** The App / Design system view is stored with the other canvas view state and restored after a page refresh.
+- **Reason:** Designers who refresh while working on the design system should stay on that view.
+- **Alternatives:** Always reopen on App; store the view on the server.
+- **Consequences:** A refresh keeps the last chosen canvas. App remains the default when no saved view exists.
+
+## DEC_087 --- Navigator selection scrolls the canvas
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** Choosing a node or design-system container in Navigator selects it and scrolls the canvas so that item is in view. App already pans to an off-screen card. Design system now scrolls its nested containers the same way.
+- **Reason:** The Design system canvas is a long nested page. Selecting a library component or foundation in Navigator left the canvas where it was, so the selection was easy to miss.
+- **Alternatives:** Scroll only when the item is fully off-screen; always jump without animation.
+- **Consequences:** Navigator, search and keyboard selection on Design system bring the matching container into view. An item already fully visible stays put. The scroll leaves 5px above the container so its selection outline is not cut off at the top of the canvas.
+
+## DEC_088 --- History follows the selected design-system container
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** Chat History lists the revisions of the selected design-system container, including its descendants, in the same way as an App node or a Component library node. A library component shares history with architecture usages of the same definition. Restoring from a container puts that container's files back and leaves other files as they are.
+- **Reason:** Chat is scoped to the selection. A designer who selects Colour or Motion expects that container's history, not the whole design line.
+- **Alternatives:** Keep showing the full design-line list on Design system; restore the whole design from a container-scoped list.
+- **Consequences:** Foundations and Iconography history stay on those containers. Started and unmatched older revisions appear when nothing is selected. A library history preview uses that component. A foundations revision that cannot be rendered reports that it could not be previewed.
+
+## DEC_089 --- Library components enlarge like App nodes
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** A Component library specimen uses the same enlarged preview as an App node. The selected library card shows **Enlarge**. Hovering another library card shows **Enlarge** on that card only. Double-click and Space open it. Choosing another library component updates the overlay. Escape closes it.
+- **Reason:** Library specimens are the same host components shown on App. Inspecting one closely should not require switching views or losing chat.
+- **Alternatives:** Enlarge only after switching to App; a separate library overlay without live preview.
+- **Consequences:** Foundations containers stay without Enlarge. Library previews open in isolated context, because they have no architecture parent. Navigator and Chat stay available while the preview is open.
+
+## DEC_090 --- Enlarged variation preview can choose
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** An enlarged variation preview shows **Choose**. Clicking it closes the enlarged preview and then runs the same choose processing as the card.
+- **Reason:** A designer inspecting a variation closely should be able to keep it without returning to the card first.
+- **Alternatives:** Keep Choose only on the card; leave the enlarged preview open after choosing.
+- **Consequences:** Choose is unavailable until the variation is ready. History captures stay still images without Choose. After a successful choice, the overlay is already closed and the usual notice with Undo appears.
+
+## DEC_091 --- Icons follow the cockpit theme, and Developer details overlays the cockpit
+
+**Date:** 2 January 2027 · **Status:** Accepted
+
+- **Decision:** Icons on the design-system canvas are drawn in the cockpit text colour so dark host icons stay visible in dark mode. Developer details opens as a resizable overlay with Logs, Changes and Branches. Changes labels Files and Diff. Branches names the source branch, the checked-out branch marked Current, and cockpit refs. Hovering an earlier log revision shows Restore. Opening a source file moves to **Source** on the enlarged preview.
+- **Reason:** Host icons are often dark strokes, which disappear on a dark canvas. The previous developer panel pushed the workspace up and mixed files, diffs and branch names without labels. Source is more useful while inspecting a preview.
+- **Alternatives:** Invert icons only in dark mode; keep Developer details in the document flow; keep Source in the developer panel.
+- **Consequences:** Multicolour host icons render as a single-colour silhouette on the Icons node. Branches does not record recently visited branches. Restore from Logs uses the same revision restore as chat History.

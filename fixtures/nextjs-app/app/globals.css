@@ -1,4 +1,4 @@
-:root { --bg: #f6f7f9; --card: #fff; --text: #1c1f24; --muted: #6b7280; --accent: #2563eb; --border: #e5e7eb; }
+:root { --bg: #f6f7f9; --card: #fff; --text: #1c1f24; --muted: #6b7280; --accent: #2563eb; --border: #e5e7eb; --icon-size: 16px; --icon-size-lg: 24px; --icon-stroke: 1.5; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }

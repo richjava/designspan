@@ -9,6 +9,9 @@ import { variationKey, type ApplyOptions, type ApplyResult, type DesignState, ty
 import { nodeStateLabel } from "../../core/variations/states";
 import { ApplyDialog, type ApplyPrompt } from "../components/ApplyDialog";
 import { Canvas } from "../components/canvas/Canvas";
+import { DesignSystemCanvas } from "../components/canvas/DesignSystemCanvas";
+import { DesignSystemTree } from "../components/DesignSystemTree";
+import { containerTrail, fallbackDesignSystemView, findContainer, isDesignSystemId, type DesignSystemView } from "../../core/design-system-types";
 import { ancestors, defaultExpanded, variationCounts } from "../components/canvas/layout";
 import { variationLabel, type VariationActions } from "../components/canvas/VariationCard";
 import { ChatPanel } from "../components/ChatPanel";
@@ -18,10 +21,10 @@ import { OutlineTree } from "../components/OutlineTree";
 import { PreviewOverlay } from "../components/PreviewOverlay";
 import { ShortcutSheet } from "../components/ShortcutSheet";
 import { ThemeSwitch } from "../components/ThemeSwitch";
-import { Badge, Button, createResizableController, IconButton, notify, Panel, PanelHandle, PanelHeader, Panels, SidebarBody, SidebarRail, Toasts } from "../design-system";
+import { Badge, Button, createResizableController, IconButton, notify, Panel, PanelHandle, PanelHeader, Panels, SegmentedControl, SidebarBody, SidebarRail, Toasts } from "../design-system";
 import { api, type ProjectState } from "./api";
 import { usePreviews } from "./previews";
-import { readView, writeView } from "./view-state";
+import { readView, savedCanvasView, writeView } from "./view-state";
 import logo from "../assets/logo.png";
 import logoDark from "../assets/logo-dark.png";
 
@@ -37,6 +40,11 @@ export function App() {
   const [warning, setWarning] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [canvasView, setCanvasView] = useState<"app" | "design-system">("app");
+  const [viewReady, setViewReady] = useState(false);
+  const [designSystem, setDesignSystem] = useState<DesignSystemView>(fallbackDesignSystemView());
+  const appSelected = useRef<string | null>(null);
+  const dsSelected = useRef<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [collapsedVariations, setCollapsedVariations] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
@@ -91,10 +99,11 @@ export function App() {
     if (state.architecture) {
       setModel(state.architecture);
       setSelected((id) => {
-        if (!id || state.architecture!.nodes[id]) return id;
+        if (!id || state.architecture!.nodes[id] || isDesignSystemId(id)) return id;
         return state.design?.variations.some((item) => variationKey(item.id) === id) ? id : null;
       });
     }
+    if (state.designSystem) setDesignSystem(state.designSystem);
     setDesign(state.design);
     if (state.chat) setChat((prev) => newerChat(prev, state.chat!));
     setWarning(state.warning);
@@ -123,8 +132,11 @@ export function App() {
         const saved = readView(p.name);
         setName(p.name);
         setModel(p.architecture);
+        if (p.designSystem) setDesignSystem(p.designSystem);
         setExpanded(saved.expanded ? new Set(saved.expanded) : defaultExpanded(p.architecture));
         setCollapsedVariations(new Set(saved.collapsedVariations));
+        setCanvasView(savedCanvasView(saved.canvasView));
+        setViewReady(true);
         previewsRef.current?.merge(p.previews);
         revision.current = p.design?.revision;
         setDesign(p.design ?? null);
@@ -140,14 +152,23 @@ export function App() {
   }, [model, name, expanded, collapsedVariations]);
 
   useEffect(() => {
+    if (viewReady && name) writeView(name, { canvasView });
+  }, [viewReady, name, canvasView]);
+
+  useEffect(() => {
     void api.selection(selected).catch(() => {});
   }, [selected]);
+
+  useEffect(() => {
+    if (!viewReady) return;
+    void api.view(canvasView).then((result) => previewsRef.current?.merge(result.previews), () => {});
+  }, [viewReady, canvasView]);
 
   const variations = design?.variations ?? NONE;
   const shownVariations = chat?.running ? variations.map((item) => (item.outOfScope.length ? { ...item, outOfScope: [] } : item)) : variations;
   const findVariation = (key: string | null) => variations.find((v) => variationKey(v.id) === key);
   const variation = findVariation(selected);
-  const nodeId = variation?.nodeId ?? (selected && model?.nodes[selected] ? selected : null);
+  const nodeId = canvasView === "app" ? (variation?.nodeId ?? (selected && model?.nodes[selected] && !selected.startsWith("ds:") ? selected : null)) : null;
 
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -162,18 +183,18 @@ export function App() {
   const counts = useMemo(() => (model ? variationCounts(model, variations) : { own: {}, inside: {} }), [model, variations]);
 
   useEffect(() => {
-    if (!model || !selected) return;
+    if (!model || !selected || canvasView !== "app") return;
     const target = variations.find((v) => variationKey(v.id) === selected)?.nodeId ?? selected;
-    if (!model.nodes[target]) return;
+    if (!model.nodes[target] || target.startsWith("ds:")) return;
     const parents = [target, ...otherUsages(model, target).map((node) => node.id)].flatMap((id) => ancestors(model, id).filter((p) => p !== model.rootId));
     setExpanded((prev) => (parents.every((p) => prev.has(p)) ? prev : new Set([...prev, ...parents])));
-  }, [model, selected, variations]);
+  }, [model, selected, variations, canvasView]);
 
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
       const target = variations.find((v) => variationKey(v.id) === id)?.nodeId ?? id;
-      if (target && model) {
+      if (target && model && !isDesignSystemId(target)) {
         const parents = [target, ...otherUsages(model, target).map((node) => node.id)].flatMap((nodeId) => ancestors(model, nodeId).filter((p) => p !== model.rootId));
         setExpanded((prev) => (parents.every((p) => prev.has(p)) ? prev : new Set([...prev, ...parents])));
       }
@@ -279,9 +300,18 @@ export function App() {
     setPrompt({ result, options: merged });
   };
 
+  const libraryPreview = (id: string | null) => findContainer(designSystem, id)?.kind === "component";
+  const canEnlarge = (id: string | null) => {
+    if (!id) return false;
+    const item = findVariation(id);
+    if (item) return item.status !== "failed";
+    if (libraryPreview(id)) return true;
+    if (isDesignSystemId(id)) return false;
+    return !!model?.nodes[id];
+  };
   const focusCard = (id: string | null) => {
     if (!id) return;
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"], [data-container="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
   };
 
   const openShortcuts = () => {
@@ -307,12 +337,12 @@ export function App() {
           panels.expand("outline");
           syncSidebars();
           requestAnimationFrame(() => {
-            const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"]');
+            const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"], [aria-label="Search containers"]');
             input?.focus();
             input?.select();
           });
         } else {
-          const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"]');
+          const input = document.querySelector<HTMLInputElement>('[aria-label="Search nodes"], [aria-label="Search containers"]');
           input?.focus();
           input?.select();
         }
@@ -383,7 +413,7 @@ export function App() {
         focusCard(restore);
         return;
       }
-      if (!selected || variation?.status === "failed" || target.closest("button, [role=radio], [role=separator]")) return;
+      if (!canEnlarge(selected) || target.closest("button, [role=radio], [role=separator]")) return;
       e.preventDefault();
       setPreviewContext("isolated");
       setPreviewViewport(DEFAULT_VIEWPORT);
@@ -395,8 +425,11 @@ export function App() {
 
   useEffect(() => {
     if (!open || historyCapture || !selected || selected === open) return;
-    if (variations.find((v) => variationKey(v.id) === selected)?.status === "failed") {
+    if (!canEnlarge(selected)) {
       setOpen(null);
+      setPreviewContext("isolated");
+      setPreviewViewport(DEFAULT_VIEWPORT);
+      void api.stopLivePreview().catch(() => {});
       return;
     }
     setOpen(selected);
@@ -440,11 +473,12 @@ export function App() {
       const next = await api.refresh();
       reset(next.previews);
       setModel(next.architecture);
+      if (next.designSystem) setDesignSystem(next.designSystem);
       revision.current = next.design?.revision;
       setDesign(next.design ?? null);
       setChat((prev) => (next.chat ? newerChat(prev, next.chat) : prev));
       setWarning(next.warning);
-      if (selected && !next.architecture.nodes[selected] && !findVariation(selected)) setSelected(null);
+      if (selected && !isDesignSystemId(selected) && !next.architecture.nodes[selected] && !findVariation(selected)) setSelected(null);
     } catch (e) {
       notify((e as Error).message, { error: true });
     }
@@ -455,21 +489,29 @@ export function App() {
 
   const node = nodeId ? model.nodes[nodeId] : undefined;
   const opened = findVariation(open);
-  const openTitle = opened ? variationLabel(opened) : (open && model.nodes[open]?.name) || "";
+  const openContainer = open ? findContainer(designSystem, open) : null;
+  const openTitle = opened ? variationLabel(opened) : (open && (model.nodes[open]?.name || (openContainer?.kind === "component" ? openContainer.label : ""))) || "";
   const trail = node ? [...ancestors(model, node.id).reverse().filter((id) => id !== model.rootId), node.id] : [];
-  const scopeParts = [
-    ...trail.map((id) => ({ id, label: model.nodes[id]!.name })),
-    ...(variation ? [{ id: variationKey(variation.id), label: variationLabel(variation) }] : []),
-  ];
+  const dsTrail = canvasView === "design-system" ? containerTrail(designSystem, selected) : [];
+  const scopeParts = canvasView === "design-system"
+    ? [
+        { id: "ds:", label: "Design system" },
+        ...dsTrail.map((item) => ({ id: item.id, label: item.label })),
+      ]
+    : [
+        ...trail.map((id) => ({ id, label: model.nodes[id]!.name })),
+        ...(variation ? [{ id: variationKey(variation.id), label: variationLabel(variation) }] : []),
+      ];
   const usageParts = nodeId ? otherUsages(model, nodeId).map((usage) => ({ id: usage.id, label: usagePath(model, usage.id) })) : [];
   const workingIds = [...new Set([...(design?.editing ?? EMPTY), ...(chat?.working ?? EMPTY)])];
   const workingNodes = new Set(workingIds.map((id) => findVariation(id)?.nodeId ?? id));
   for (const v of variations) if (v.status === "building") workingNodes.add(v.nodeId);
   const unavailable = new Set(Object.values(previews).filter((p) => p.status === "failed" && (p.context ?? "isolated") === "isolated" && model.nodes[p.nodeId]).map((p) => p.nodeId));
-  const openNodeId = historyCapture ? nodeId : (opened?.nodeId ?? (open && model.nodes[open] ? open : null));
+  const openNodeId = historyCapture ? nodeId : (opened?.nodeId ?? (open && (model.nodes[open] || libraryPreview(open)) ? open : null));
   const decisionNodes = new Set(nodeId ? definitionUsages(model, nodeId).map((usage) => usage.id) : []);
   const nodeDecisions = (design?.decisions ?? []).filter((record) => decisionNodes.has(record.nodeId));
   const saving = busy > 0 || workingIds.length > 0 || !!chat?.running;
+  const updatingPreviews = Object.values(previews).some((preview) => preview.status === "pending");
 
   const fixPreview = async (id: string) => {
     const target = findVariation(id);
@@ -480,7 +522,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <nav aria-label="Skip" className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:top-topbar focus-within:left-2 focus-within:z-50 focus-within:flex focus-within:gap-1 focus-within:rounded-card focus-within:border focus-within:border-border focus-within:bg-surface focus-within:p-1">
         {([
           ["architecture", "Navigator"],
@@ -509,6 +551,18 @@ export function App() {
           <img src={logoDark} alt="Designspan" className="cockpit-logo cockpit-logo-dark h-control-compact w-auto" />
         </span>
         <h1 className="min-w-0 truncate text-title font-semibold">{name}</h1>
+        <SegmentedControl
+          label="Canvas view"
+          value={canvasView}
+          onChange={(next) => {
+            if (canvasView === "app") appSelected.current = selected;
+            else dsSelected.current = selected;
+            setCanvasView(next);
+            setSelected(next === "app" ? appSelected.current : dsSelected.current);
+            setOpen(null);
+          }}
+          options={[{ value: "app", label: "App" }, { value: "design-system", label: "Design system" }]}
+        />
         <div className="flex gap-0.5">
           <IconButton label={history?.undoLabel ? `Undo ${history.undoLabel}` : "Undo"} disabled={!history?.canUndo} onClick={undo}><Undo2 aria-hidden="true" /></IconButton>
           <IconButton label={history?.redoLabel ? `Redo ${history.redoLabel}` : "Redo"} disabled={!history?.canRedo} onClick={redo}><Redo2 aria-hidden="true" /></IconButton>
@@ -521,7 +575,7 @@ export function App() {
           </Button>
         )}
         <div className="flex min-w-0 flex-1 justify-center">
-          {warning ? <Badge tone="warning">{warning}</Badge> : <span role="status" className="text-caption text-text-muted">{saving ? "Saving…" : "Saved"}</span>}
+          {warning ? <Badge tone="warning">{warning}</Badge> : <span role="status" className="text-caption text-text-muted">{saving ? "Saving…" : updatingPreviews ? "Updating previews" : "Saved"}</span>}
         </div>
         <IconButton label="Keyboard shortcuts" onClick={openShortcuts}><Keyboard aria-hidden="true" /></IconButton>
         <IconButton label="Developer details" onClick={() => setDeveloper((open) => !open)}><Code2 aria-hidden="true" /></IconButton>
@@ -539,10 +593,18 @@ export function App() {
               Navigator
             </PanelHeader>
             <div className="border-b border-border p-2">
-              <OutlineSearch model={model} selected={nodeId} onSelect={(id) => select(id)} />
+              {canvasView === "app" ? (
+                <OutlineSearch model={model} selected={nodeId} onSelect={(id) => select(id)} />
+              ) : (
+                <OutlineSearch model={model} selected={selected} designSystem={designSystem} onSelect={(id) => select(id)} />
+              )}
             </div>
             <div className="min-h-0 flex-1 overflow-auto p-1">
-              <OutlineTree model={model} selected={nodeId} counts={counts} working={workingNodes} unavailable={unavailable} onSelect={(id) => select(id)} />
+              {canvasView === "app" ? (
+                <OutlineTree model={model} selected={nodeId} counts={counts} working={workingNodes} unavailable={unavailable} onSelect={(id) => select(id)} />
+              ) : (
+                <DesignSystemTree view={designSystem} selected={selected} working={workingNodes} onSelect={(id) => select(id)} />
+              )}
             </div>
             </nav>
             </SidebarBody>
@@ -550,11 +612,12 @@ export function App() {
           <PanelHandle label="Resize outline" />
           <Panel id="canvas-panel" defaultSize={56} minSize={30}>
             <main id="canvas" tabIndex={-1} aria-label="Canvas" className="relative flex min-h-0 flex-1 flex-col">
+            {canvasView === "app" ? (
             <Canvas
               project={name}
               model={model}
               previews={previews}
-              variations={shownVariations}
+              variations={shownVariations.filter((item) => !item.nodeId.startsWith("ds:"))}
               editing={workingIds}
               actions={actions}
               selected={nodeId ? selected : null}
@@ -574,6 +637,23 @@ export function App() {
               onRetry={retry}
               onFix={chat?.available === false ? undefined : fixPreview}
             />
+            ) : (
+              <DesignSystemCanvas
+                view={designSystem}
+                selected={selected}
+                previews={previews}
+                editing={workingIds}
+                onSelect={select}
+                onNeedPreviews={request}
+                onOpen={(id) => {
+                  select(id);
+                  setPreviewContext("isolated");
+                  setPreviewViewport(DEFAULT_VIEWPORT);
+                  setOpen(id);
+                }}
+                onRetry={retry}
+              />
+            )}
       <PreviewOverlay
         id={historyCapture ? "decision" : openTitle ? open : null}
         nodeId={openNodeId}
@@ -584,6 +664,7 @@ export function App() {
         preview={historyCapture ? { nodeId: "decision", status: "ready", image: historyCapture.image, revision: "", viewport: DEFAULT_VIEWPORT } : open ? previews[previewKey(open, previewContext, previewViewport)] : undefined}
         hint={[opened?.state && opened.state !== "default" ? nodeStateLabel(opened.state) : undefined, open && variations.some((v) => v.nodeId === (opened?.nodeId ?? open)) ? "Use ← and → to move between variations" : undefined].filter(Boolean).join(" · ") || undefined}
         captureOnly={!!historyCapture}
+        chooseDisabled={opened?.status !== "candidate"}
         onContext={(next) => {
           setPreviewContext(next);
         }}
@@ -599,6 +680,15 @@ export function App() {
           void api.stopLivePreview().catch(() => {});
           focusCard(restore ?? selected);
         }}
+        onChoose={opened && !historyCapture ? () => {
+          setOpen(null);
+          setHistoryCapture(null);
+          setPreviewContext("isolated");
+          setPreviewViewport(DEFAULT_VIEWPORT);
+          void api.stopLivePreview().catch(() => {});
+          void actions.choose(opened.id);
+        } : undefined}
+        onOpenSource={!historyCapture && open && model.nodes[openNodeId ?? ""]?.definition ? () => void act("open-source", { id: selected }) : undefined}
         onRetry={(id) => retry(id, previewContext, previewViewport)}
         onFix={chat?.available === false ? undefined : fixPreview}
       />
@@ -665,8 +755,10 @@ export function App() {
               onHide={node?.uncertain ? async () => {
                 if (await act("hide-node", { id: node.id }) !== undefined) setSelected(node.parentId);
               } : undefined}
+              exploreEnabled={canvasView === "app"}
+              showExploreControls={canvasView === "app"}
               onSend={async (message, kind, count, constraints, state) => {
-                const next = await api.chat({ message, scope: selected, kind, count, constraints, state });
+                const next = await api.chat({ message, scope: canvasView === "design-system" ? (selected ?? "ds:") : selected, kind, count, constraints, state });
                 receive(next);
                 if (next.chat) setChat((prev) => newerChat(prev, next.chat!));
               }}
@@ -701,7 +793,10 @@ export function App() {
         <DeveloperPanel
           details={details}
           error={detailsError}
-          onOpen={() => void act("open-source", { id: selected })}
+          onRestore={async (revision) => {
+            const result = await act<{ summary: string }>("restore-revision", { id: selected, revision });
+            if (result) notify(`Restored ${result.summary}`, { action: { label: "Undo", run: () => act("undo", { target: variation?.id }) } });
+          }}
           onClose={() => setDeveloper(false)}
         />
       )}

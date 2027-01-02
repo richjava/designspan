@@ -37,6 +37,32 @@ describe("server", () => {
   });
 });
 
+it("serves host icon files with the session token", async () => {
+  const icon = path.join(os.tmpdir(), `cockpit-icon-${process.pid}.svg`);
+  fs.writeFileSync(icon, "<svg xmlns='http://www.w3.org/2000/svg'></svg>");
+  const server = await startServer({
+    projectName: "demo",
+    uiDir: os.tmpdir(),
+    loadArchitecture: () => ({ rootId: "app", nodes: {}, warnings: [] }),
+    design: {
+      snapshot: () => ({ design: {}, previews: [] }),
+      action: () => null,
+      iconPath: (file) => (file === "icons/check.svg" ? icon : null),
+    },
+  });
+  const base = `http://127.0.0.1:${server.port}`;
+  try {
+    expect((await fetch(`${base}/api/icons/${encodeURIComponent("icons/check.svg")}`)).status).toBe(401);
+    const res = await fetch(`${base}/api/icons/${encodeURIComponent("icons/check.svg")}?token=${server.token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/svg+xml");
+    expect((await fetch(`${base}/api/icons/${encodeURIComponent("icons/missing.svg")}?token=${server.token}`)).status).toBe(404);
+  } finally {
+    await server.close();
+    fs.rmSync(icon);
+  }
+});
+
 it("serves previews and streams events", async () => {
   const requested: string[] = [];
   const image = path.join(os.tmpdir(), `cockpit-${process.pid}.png`);

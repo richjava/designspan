@@ -165,6 +165,8 @@ Previews reflect the implementation they represent.
 
 - A change to an implementation marks its previews stale.
 - Stale previews are refreshed automatically or on request.
+- A change register records foundation, component and helper files from the revision. Component and helper changes recapture the nodes that use those files, then bubble to parents and including pages. Foundation changes recapture rendered previews that use those tokens.
+- Recapture of the hidden canvas can wait until that view is shown. The top bar shows **Updating previews** while captures are being refreshed.
 
 ### REQ_015 --- Render variations independently
 **Must · MVP · PP_005, PP_006**
@@ -252,6 +254,8 @@ The designer can enlarge a node or variation preview for closer inspection.
 
 - Enlarging does not change the selected scope.
 - The enlarged preview leaves Navigator and Chat available.
+- Component library nodes enlarge the same way as App nodes.
+- An enlarged variation shows **Choose**. Choosing from that preview closes it and then chooses the variation.
 
 ### REQ_025 --- Compare variations side by side
 **WITHDRAWN · S2 · PP_005**
@@ -286,6 +290,7 @@ The designer sends design instructions from a chat panel in the cockpit.
 Design requests automatically include the selected node or variation.
 
 - The chat panel shows the current scope.
+- On the design system view, the selected container is the scope.
 - The agent receives the scope's identity, source location and parent context.
 - When a request appears to refer to a different node, or to a particular node while nothing is selected, the agent infers the intended scope.
 - If confident, the agent proceeds on the inferred node and reports which node it changed. If not confident, it asks the designer first.
@@ -385,7 +390,7 @@ Variations move through defined lifecycle statuses.
 The designer can choose a variation in one action.
 
 - Choosing a variation selects it and starts integration.
-- A variation can be chosen from its card or by asking in chat.
+- A variation can be chosen from its card, from the enlarged preview, or by asking in chat.
 - Only one variation of a scope is chosen at a time.
 - Selection and integration are recorded separately.
 - After a successful choice, the other variations of that node are cleared automatically.
@@ -568,7 +573,7 @@ The cockpit can be operated with a keyboard and works with assistive technology.
 - Every control is reachable by keyboard and shows a visible focus ring.
 - Canvas cards, outline items and variation status have accessible names.
 - Skip links reach Navigator, Canvas and Chat.
-- Comparison selection works from the keyboard as well as with modifier-click.
+- The App / Design system switch, design-system containers and Navigator work from the keyboard.
 
 ### REQ_069 --- Show keyboard shortcuts
 **Should · S2 · PP_012**
@@ -606,8 +611,8 @@ The designer can undo and redo changes to a variation or the design line.
 
 - Undo is available from the interface and through chat.
 - Undoing restores the earlier implementation and refreshes its preview.
-- Chat shows revision history for the selected node, including its descendants and shared usages, for the selected variation, or for the whole design line when nothing is selected.
-- Restoring a revision from a node puts that node's files back and leaves other files as they are. Restoring with nothing selected, or from a variation, restores that whole snapshot.
+- Chat shows revision history for the selected node or design-system container, including its descendants and shared usages, for the selected variation, or for the whole design line when nothing is selected.
+- Restoring a revision from a node or design-system container puts that item's files back and leaves other files as they are. Restoring with nothing selected, or from a variation, restores that whole snapshot.
 
 ### REQ_064 --- Edit the current design directly
 **Must · MVP · PP_002, PP_015**
@@ -656,15 +661,95 @@ The cockpit interface is built from a single design system defined in `DESIGN_SY
 - Light and dark themes are both supported.
 - The cockpit's styles are isolated from the host project.
 
-## 16. MVP baseline
+## 16. Design system canvas
+
+### REQ_070 --- Switch between the app and the design system
+**Must · S3 · PP_001, PP_003**
+
+The designer can switch the cockpit between the application canvas and a design system canvas.
+
+- A top-bar **App / Design system** switch changes the canvas and Navigator.
+- The chosen view is restored after a page refresh.
+- Chat stays, and its scope follows the selection on the active view.
+- App keeps the architecture tree, variations and enlarged preview.
+- Navigator on Design system lists the design-system containers and shares selection with that canvas.
+- Choosing a container in Navigator scrolls the Design system canvas to that container, leaving 5px above it so the selection outline stays visible.
+
+### REQ_071 --- Keep a design-system configuration
+**Must · S3 · PP_001, PP_004**
+
+The cockpit keeps a committed design-system configuration that points at the host implementation.
+
+- The configuration lives in `.cockpit/design-system.json`.
+- It names a versioned container tree: identity, label, kind, children, source files, token names, component paths and optional specimen or harness paths.
+- After load, the cockpit fills any missing default Foundations containers: Colour, Typography, Grid and layout, Spacing, Corners, Iconography and Motion. Iconography always includes Tokens and Icons.
+- A user or agent may supply or edit the file. The agent updates it when it finds more granularity.
+- Token values and component previews are reread from the design-line implementation. The configuration does not become a second copy of the design.
+
+### REQ_072 --- Show nested design-system containers
+**Must · S3 · PP_001, PP_003**
+
+The design system canvas shows nested labelled containers rather than a left-to-right architecture tree.
+
+- **Foundations** and **Component library** always exist.
+- Empty containers stay visible and selectable. Clicking unoccupied space in a container selects it.
+- Foundations use tables where they fit, with token names and current values. Colour shows swatches. Type, spacing, corners and motion show the actual values.
+- Iconography shows Tokens and Icons. Icons renders the actual icon images. When those icons have different sizes, Icons also shows a size table.
+- A design-system container being edited uses the same building treatment as an App node: shimmer, glow and a Building badge. Navigator marks that container Working.
+- Component library renders the real host components through preview harnesses.
+- A selected library component shows **Enlarge**. Hovering another library component shows **Enlarge** on that card only. The enlarged preview matches App: live view, viewport size, Navigator and Chat stay available, choosing another library component updates it, and Escape closes it.
+- The library leads with components the app uses, one entry per definition. Used `components/ui` primitives stay in the library even when the App tree hides them. Unused library components remain and are marked Unused. Pages and layouts stay off the library.
+- If a token or component cannot be shown, it is marked unavailable or partial.
+- Cockpit chrome uses the cockpit design system. Host tokens never style the cockpit.
+
+### REQ_073 --- Set up and refresh the design system
+**Must · S3 · PP_004, PP_015**
+
+The cockpit discovers the host design system when configuration is missing, then rereads values from code.
+
+- On first start, if the configuration is missing and chat is available, the agent inspects the host design system, writes the configuration and writes any specimens needed to show it. Setup populates every node, including Foundations tokens and the full Component library.
+- The cockpit seeds that configuration with default Foundations containers, discovered token names, and the Component library before or while setup runs.
+- If the agent is unavailable, the cockpit writes the default Foundations skeleton with discovered tokens and the full Component library, including components the app uses and unused entries found under `components/ui` and `design-system`.
+- Setup and a library populate request start from components the app uses, keep unused library components, and write specimens for those definitions. Setup does not leave the Component library for a later request.
+- A later load writes any still-missing used library components into the configuration.
+- Later loads reread token values and component previews from code. A full agent pass does not run on every page load.
+- Discovery runs again when design-system files change or the designer asks to refresh the system.
+
+### REQ_074 --- Scope chat to a design-system container
+**Must · S3 · PP_002, PP_003**
+
+A selected design-system container is a valid chat scope.
+
+- Selection ids are stable, such as `ds:foundations/color` and `ds:library/button`.
+- The chat scope label reads like `Design system › Foundations › Motion`.
+- Direct edits stay on the design line and can be undone. Design-system file changes keep the Design system label from REQ_051.
+- History follows the selected design-system container, including its descendants, in the same way as an App node or a Component library node.
+- Foundations work defaults to a direct edit. On Design system, chat keeps the request field, Send and Stop. Show 3 options, Constraints and State stay on the App view.
+
+### REQ_075 --- Direct the agent on the design system
+**Must · S3 · PP_002, PP_004**
+
+The agent works inside the selected design-system container and may create what an empty container needs.
+
+- The agent reads the design-system configuration and the files it names.
+- The agent stays inside the selected container unless the request clearly belongs elsewhere.
+- Empty Foundations containers are valid scope. The agent may create the tokens and specimens the request needs. Iconography › Tokens and Iconography › Icons are valid scope.
+- Foundations hold system values. Product components and interaction playgrounds stay on the App canvas or in the Component library.
+- When the request is setup or a design-system refresh, the agent populates every node: Foundations source files and tokens, and the full Component library with specimens. The library starts from components the app uses, including used primitives, and keeps unused library components.
+- If a Foundations request asks for product behaviour, the agent asks whether to change the tokens, the app component, or both.
+- Supporting specimen interfaces are allowed for showing token values and must use the host app’s current design.
+- The agent asks before changing product UI the designer did not request.
+- `get_context` returns the selected container and a configuration summary, still pointing at source files rather than copying the whole system into the prompt.
+
+## 17. MVP baseline
 
 The following requirements are assigned to the MVP:
 
 REQ_001, REQ_002, REQ_003, REQ_005, REQ_006, REQ_007, REQ_008, REQ_011, REQ_012, REQ_013, REQ_014, REQ_015, REQ_019, REQ_020, REQ_021, REQ_022, REQ_023, REQ_024, REQ_026, REQ_027, REQ_028, REQ_029, REQ_030, REQ_032, REQ_035, REQ_036, REQ_037, REQ_038, REQ_039, REQ_040, REQ_041, REQ_043, REQ_044, REQ_045, REQ_046, REQ_049, REQ_052, REQ_053, REQ_054, REQ_059, REQ_061, REQ_062, REQ_063, REQ_064, REQ_065, REQ_066, REQ_067, REQ_068.
 
-The MVP must also leave room for REQ_004, REQ_016, REQ_047 and REQ_048.
+The MVP must also leave room for REQ_004, REQ_016, REQ_047 and REQ_048. REQ_070 to REQ_075 are the current work past that MVP loop: a design system canvas beside the application canvas. Manual token editing, a colour picker and Figma export stay later.
 
-## 17. Resolved questions
+## 18. Resolved questions
 
 1. **Audience:** developers who design.
 2. **First cockpit-driven agent:** Grok Build.

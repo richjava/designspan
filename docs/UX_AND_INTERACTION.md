@@ -40,10 +40,10 @@ The primary user is a developer who designs. They are comfortable with code, but
 
 | Area | Role |
 |---|---|
-| **Top bar** | Designspan logo, project name, undo and redo, Commit with a tick, save status, keyboard shortcuts, developer details, and a compact theme menu. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
-| **Outline** | Navigator: compact navigation of the architecture. Refresh and collapse sit together on the right of the header, with collapse at the far right. The rail control expands it again. |
-| **Canvas** | The visual tree. The main working area. |
-| **Chat** | Conversation with the agent, scoped to the selection. The collapse control sits on the left of the header. The rail control expands it again. |
+| **Top bar** | Designspan logo, project name, App / Design system switch, undo and redo, Commit with a tick, save status, keyboard shortcuts, developer details, and a compact theme menu. Save status reads Saving, Updating previews or Saved. The logo is omitted when the bar is too narrow. The browser tab uses the logogram from the left of the logo. |
+| **Outline** | Navigator: compact navigation of the architecture on App, or of the design-system containers on Design system. Refresh and collapse sit together on the right of the header, with collapse at the far right. The rail control expands it again. |
+| **Canvas** | The visual tree on App, or nested design-system containers on Design system. The main working area. |
+| **Chat** | Conversation with the agent, scoped to the selection on the active view. The collapse control sits on the left of the header. The rail control expands it again. |
 
 The layout is designed for desktop screens.
 
@@ -56,7 +56,7 @@ The layout is designed for desktop screens.
 3. Preview cards fill in progressively, starting with what is visible.
 4. The design line is created from the developer's current branch, including uncommitted changes. No prompt is shown.
 
-Reopening the cockpit returns to the same design line, canvas position and expanded branches.
+Reopening the cockpit returns to the same design line, canvas position, expanded branches and App / Design system view.
 
 If the project is unsupported or the agent cannot be reached, the cockpit says what is missing and how to fix it.
 
@@ -118,7 +118,7 @@ Variations are stacked below their node, visually distinct from child components
 
 *REQ_016, REQ_017, REQ_018, REQ_024*
 
-**Enlarge**, double-clicking a card, or pressing Space opens a large preview over the canvas, between Navigator and Chat.
+**Enlarge**, double-clicking a card, or pressing Space opens a large preview over the canvas, between Navigator and Chat. Component library cards use the same enlarged preview.
 
 - The selection and chat scope stay the same.
 - Navigator and Chat stay available, so the designer can change scope or ask for a change while inspecting.
@@ -129,13 +129,36 @@ Variations are stacked below their node, visually distinct from child components
 - The enlarged preview is a running, interactive view of the same implementation. It uses the chosen context and shows the current design-line or variation render.
 - The viewport size can be changed among Desktop, Tablet and Mobile. The size is shown with the preview.
 - When a variation was created for a secondary state, the card capture uses that state, and the enlarged preview names it.
+- An enlarged variation shows **Choose**. Clicking it closes the enlarged preview and chooses that variation.
+- **Source** on the enlarged preview opens the selected node's source file in the editor.
+
+## 5.6 Design system canvas
+
+*REQ_070, REQ_072, REQ_074*
+
+**App / Design system** in the top bar switches the canvas and Navigator. Chat stays. The chosen view is remembered across page refreshes.
+
+- Design system shows nested labelled containers, not a left-to-right tree. Any container is selectable, including an empty one. Clicking unoccupied space in a container selects it.
+- **Foundations** and **Component library** are always present. Foundations always includes Colour, Typography, Grid and layout, Spacing, Corners, Iconography and Motion. Iconography always includes Tokens and Icons.
+- Setup populates every node, including Foundations tokens and the full Component library.
+- Empty containers stay visible so the designer can select them and ask the agent to create the missing system.
+- Foundations use tables where they fit. Colour shows swatches. Type shows specimens. Spacing, corners and motion show the actual values.
+- Iconography › Tokens lists icon tokens. Iconography › Icons shows the actual icon images in the cockpit text colour, and a size table when those icons have different sizes.
+- A container the agent is working on uses the same building treatment as an App node: shimmer, glow and a **Building** badge. Navigator marks that container Working.
+- Component library renders the real host components. It leads with components the app uses. Unused library components stay visible and are marked Unused on the canvas, in Navigator and in search.
+- A selected library component shows **Enlarge**. Hovering another library component shows **Enlarge** on that card only. **Enlarge**, double-clicking the card, or pressing Space opens the same enlarged preview as App, with Navigator and Chat still available. Choosing another library component updates the preview. Escape closes it.
+- A token or component that cannot be shown is marked unavailable or partial.
+- Selecting a container sets chat scope, for example `Design system › Foundations › Motion`.
+- With nothing selected on this view, the scope is the design system.
+- Chat on this view keeps the request field, Send and Stop. Show 3 options, Constraints and State stay on App.
 
 ## 6. The outline
 
 *REQ_023, REQ_026*
 
-- Lists the same nodes as the canvas.
-- Selection is shared with the canvas in both directions.
+- Lists the same nodes or containers as the active canvas.
+- Selection is shared with the canvas in both directions. Choosing an item in Navigator selects it and scrolls the canvas to that node or container, leaving 5px above it so the selection outline stays visible.
+- On Design system, search jumps to a container by name or path. Unused library components are named with Unused.
 - Shows a variation count and a working indicator inside each row, aligned to the right. A collapsed node includes the variations inside it.
 - Marks a node whose relationship is uncertain.
 - A search field jumps to a node by name or path. Cmd/Ctrl+K focuses that field, and expands Navigator first if it is collapsed. Duplicate names are distinguished by path.
@@ -149,7 +172,7 @@ Variations are stacked below their node, visually distinct from child components
 
 - The current scope is shown above the input, for example `Dashboard › Sidebar › B: Expanded`.
 - Clicking a part of that path widens the scope.
-- With nothing selected, the scope is the whole application.
+- With nothing selected, the scope is the whole application on App, or the design system on Design system.
 - Each message records the scope it was applied to.
 - When the selected node is uncertain, the chat explains why and offers **Confirm** and **Hide**. Confirm keeps the node. Hide removes it. Both are design-line revisions and can be undone. The designer can also ask the agent to confirm, hide or reparent the node.
 - Chat can be collapsed and expanded from its header, from the collapsed rail, or by dragging, double-clicking or pressing Enter on its resize handle. The collapse control sits on the left of the header. Enter focuses the request field, and expands Chat first if it is collapsed.
@@ -200,13 +223,13 @@ Small actions beside the input start common requests:
 - **Constraints** opens controls for layout, density, what may change, and the number of options. The closed control shows a chevron so it reads as a popup. A tooltip names those limits. With nothing selected and an empty input, the control stays unavailable and asks the designer to select a page or component first. The chosen limits stay in place for later requests until the designer resets them, and they are included in the design brief sent to the agent.
 - **State** chooses the default state or a secondary state such as hover, focus, active, disabled, loading, empty or error. The closed control shows **Default state** until another state is chosen, and a chevron so it reads as a menu. A tooltip names the choice. With nothing selected and an empty input, the control stays unavailable and asks the designer to select a page or component first. Explorations target the default state unless another state is chosen. The chosen state stays in place until the designer sets it back to Default state, and it is included in the design brief sent to the agent.
 
-These send a request. Chat remains the main way to direct the agent.
+These send a request. Chat remains the main way to direct the agent. On Design system those controls stay hidden.
 
 ### 7.4 While the agent works
 
 *REQ_027, REQ_067*
 
-- The affected cards immediately enter the building animation described in section 8.1.
+- The affected cards immediately enter the building animation described in section 8.1. On Design system, the selected container uses that same treatment.
 - An exploration builds its variations in parallel.
 - The chat shows short progress updates.
 - When the request finishes, the building animation stops and the chat shows a brief summary of the outcome, including any variation that failed.
@@ -261,7 +284,7 @@ Hovering over or selecting a variation card reveals **Choose**, **Enlarge**, **D
 
 *REQ_039, REQ_040*
 
-1. The designer clicks **Choose**.
+1. The designer clicks **Choose** on the card or in the enlarged preview. Choosing from the enlarged preview closes it first.
 2. The node's card updates to the chosen design. Other usages of a shared component, parent cards, and pages that include a changed layout refresh as well. Unrelated cards keep their current previews.
 3. The other variations of that node are cleared automatically.
 4. A notice confirms the change and offers **Undo**, which restores the previous design and the cleared variations.
@@ -288,10 +311,10 @@ A variation that changes shared tokens or design-system components carries a lab
 
 *REQ_042, REQ_062, REQ_063*
 
-- The top bar shows **Saving** or **Saved**.
+- The top bar shows **Saving**, **Updating previews** or **Saved**.
 - Undo and redo apply to the selected variation, or to the current design when a node is selected.
 - The standard keyboard shortcuts work whenever the focus is outside a text field.
-- With nothing selected, History shows the design-line revisions. A selected node shows that node's revisions, including its descendants and every usage of a shared component. A selected variation shows that variation's revisions. Each revision is named by its request. Selecting one previews it. Restoring from a node puts that node's files back and leaves other files as they are. Restoring with nothing selected, or from a variation, restores that whole snapshot. Discarded variations of the selected node can be restored from the same list during the session. Archived variations of that node stay listed after a restart; selecting one previews it, and it can be restored or discarded. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
+- With nothing selected, History shows the design-line revisions. A selected node or design-system container shows that item's revisions, including its descendants and every usage of a shared component. A selected variation shows that variation's revisions. Each revision is named by its request. Selecting one previews it. Restoring from a node puts that node's files back and leaves other files as they are. Restoring with nothing selected, or from a variation, restores that whole snapshot. Discarded variations of the selected node can be restored from the same list during the session. Archived variations of that node stay listed after a restart; selecting one previews it, and it can be restored or discarded. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
 - Decision history for past explorations is available from the node. Each record shows the brief, the outcome, the agent report and a capture where one exists. A shared component shows the same history from any of its usages. The list starts collapsed as a one-line summary with a count. Open history lists share a scrolling area so the conversation stays visible.
 
 ## 10. Committing to the project
@@ -327,7 +350,15 @@ Modal dialogs are reserved for situations where the cockpit cannot continue safe
 
 *REQ_043*
 
-A developer panel, closed by default, shows the source file, the changes in the selection, the branch names and the revision log. The designer can open a node's source file in their editor. The main interface keeps design language: Saved, Undo and Commit.
+A developer panel, closed by default, opens as a layer over the cockpit so the canvas, Navigator and Chat stay in place. Drag the top edge to make it taller or shorter.
+
+On a wide layout it has three columns, in this order: **Logs**, **Changes** and **Branches**.
+
+- **Logs** lists revisions. Hovering an earlier revision shows **Restore**.
+- **Changes** labels the changed files and the diff separately.
+- **Branches** shows the source branch, the currently checked-out branch marked **Current**, and the cockpit refs. It is not a history of recently visited branches.
+
+The main interface keeps design language: Saved, Undo and Commit.
 
 ## 13. Language
 

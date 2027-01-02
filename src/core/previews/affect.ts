@@ -1,9 +1,10 @@
 import type { ArchitectureModel, ArchitectureNode } from "../architecture/types";
 import { posixPath } from "../platform";
+import { importerFiles } from "./importers";
 
 export type PreviewRefresh = Set<string> | "all";
 
-const IGNORE = /^(?:\.next\/|next-env\.d\.ts$|\.cockpit\/(?:AGENTS\.md|architecture\.json|config\.json)$|(?:^|\/)cockpit-preview\/)/;
+const IGNORE = /^(?:\.next\/|next-env\.d\.ts$|\.cockpit\/(?:AGENTS\.md|architecture\.json|config\.json|design-system\.json)$|(?:^|\/)cockpit-preview\/)/;
 
 function appFile(file: string, appRel: string) {
   const posix = posixPath(file);
@@ -27,6 +28,13 @@ function globalFile(file: string) {
 
 function implementation(file: string) {
   return /\.(?:[cm]?[jt]sx?|css|scss|sass|less|json)$/.test(file);
+}
+
+function moduleCompanions(file: string) {
+  const match = file.match(/^(.*)\.module\.(css|scss|sass|less)$/);
+  if (!match) return [file];
+  const stem = match[1]!;
+  return [file, `${stem}.tsx`, `${stem}.ts`, `${stem}.jsx`, `${stem}.js`];
 }
 
 function harnessNames(node: ArchitectureNode) {
@@ -97,7 +105,7 @@ function expand(model: ArchitectureModel, seeds: Iterable<string>) {
   return ids;
 }
 
-export function previewRefresh(changedFiles: string[], appRel: string, previous: ArchitectureModel, next: ArchitectureModel): PreviewRefresh {
+export function previewRefresh(changedFiles: string[], appRel: string, previous: ArchitectureModel, next: ArchitectureModel, workspace?: string): PreviewRefresh {
   if (!changedFiles.length) return new Set();
   const previousIndex = index(previous);
   const nextIndex = index(next);
@@ -107,10 +115,18 @@ export function previewRefresh(changedFiles: string[], appRel: string, previous:
     if (file == null) return "all";
     if (ignored(file)) continue;
     if (globalFile(file)) return "all";
-    const hits = [...(previousIndex.get(file) ?? []), ...(nextIndex.get(file) ?? [])];
+    const companions = moduleCompanions(file);
+    const hits = companions.flatMap((name) => [...(previousIndex.get(name) ?? []), ...(nextIndex.get(name) ?? [])]);
     if (hits.length) {
       for (const id of hits) seeds.add(id);
       continue;
+    }
+    if (workspace) {
+      const imported = importerFiles(workspace, companions).flatMap((name) => [...(previousIndex.get(name) ?? []), ...(nextIndex.get(name) ?? [])]);
+      if (imported.length) {
+        for (const id of imported) seeds.add(id);
+        continue;
+      }
     }
     if (implementation(file)) return "all";
   }

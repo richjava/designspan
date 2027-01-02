@@ -25,15 +25,17 @@ export interface ServerOptions {
   previews?: PreviewApi;
   warning?: () => string | undefined;
   design?: {
-    snapshot(withArchitecture?: boolean): { design: unknown; previews: PreviewState[]; warning?: string; architecture?: ArchitectureModel; chat?: unknown };
+    snapshot(withArchitecture?: boolean): { design: unknown; previews: PreviewState[]; warning?: string; architecture?: ArchitectureModel; chat?: unknown; designSystem?: unknown };
     action(name: string, body: Record<string, unknown>): unknown | Promise<unknown>;
     chat?(body: Record<string, unknown>): Promise<unknown>;
     stopChat?(): Promise<unknown>;
     continueChat?(): Promise<unknown> | unknown;
     unqueueChat?(id: string): Promise<unknown> | unknown;
     setSelection?(id: string | null): void;
+    setCanvasView?(view: "app" | "design-system"): void;
     call?(name: string, args: Record<string, unknown>): Promise<unknown>;
     operations?(): AgentTool[];
+    iconPath?(file: string): string | null;
   };
   uiDir: string;
   port?: number;
@@ -48,6 +50,9 @@ const MIME: Record<string, string> = {
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".json": "application/json",
@@ -101,7 +106,7 @@ export async function startServer(options: ServerOptions) {
       return;
     }
     if (url.pathname.startsWith("/api/")) {
-      const queryToken = url.pathname === "/api/events" || url.pathname.startsWith("/api/images/") ? url.searchParams.get("token") : null;
+      const queryToken = url.pathname === "/api/events" || url.pathname.startsWith("/api/images/") || url.pathname.startsWith("/api/icons/") ? url.searchParams.get("token") : null;
       const auth = req.headers.authorization?.replace(/^Bearer /, "") ?? queryToken ?? "";
       const ops = url.pathname === "/api/ops";
       if (!sameToken(auth, ops ? mcpToken : token)) return json(401, { error: "Unauthorized" });
@@ -118,6 +123,11 @@ export async function startServer(options: ServerOptions) {
           const payload = await body(req);
           options.design.setSelection(payload.id == null ? null : String(payload.id));
           return json(200, { ok: true });
+        }
+        if (route === "POST /api/view" && options.design?.setCanvasView) {
+          const payload = await body(req);
+          options.design.setCanvasView(payload.view === "design-system" ? "design-system" : "app");
+          return json(200, { ok: true, previews: options.previews?.all() ?? [] });
         }
         if (route === "GET /api/project") {
           return json(200, { name: options.projectName, architecture: model, previews: options.previews?.all() ?? [], warning: options.warning?.(), ...options.design?.snapshot(true) });
@@ -178,6 +188,13 @@ export async function startServer(options: ServerOptions) {
           const file = options.previews?.imagePath(url.pathname.slice("/api/images/".length));
           if (!file || !fs.existsSync(file)) return json(404, { error: "Not found" });
           res.writeHead(200, { "content-type": "image/png", "cache-control": "private, max-age=31536000, immutable" });
+          fs.createReadStream(file).pipe(res);
+          return;
+        }
+        if (req.method === "GET" && url.pathname.startsWith("/api/icons/")) {
+          const file = options.design?.iconPath?.(decodeURIComponent(url.pathname.slice("/api/icons/".length)));
+          if (!file || !fs.existsSync(file)) return json(404, { error: "Not found" });
+          res.writeHead(200, { "content-type": MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "private, max-age=60" });
           fs.createReadStream(file).pipe(res);
           return;
         }

@@ -111,6 +111,7 @@ program
     });
     cockpit.emit = server.emit;
     cockpit.watch();
+    cockpit.startDiscovery();
     writeConnection(repo.gitDir, { port: server.port, mcpToken: server.mcpToken });
     console.log(`Designspan running at ${server.url}`);
     console.log("External agents can use MCP or designspan op.");

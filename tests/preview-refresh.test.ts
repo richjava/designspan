@@ -78,3 +78,36 @@ test("an unchanged design keeps existing captures when the revision moves", asyn
   expect(next["page:/"]).toEqual(expect.objectContaining({ status: "pending", image: home, revision: "chosen" }));
   await previews.close();
 });
+
+test("the hidden canvas keeps a stale capture until that view is shown", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-preview-"));
+  dirs.push(root);
+  const cacheDir = path.join(root, "captures");
+  const workspace = path.join(root, "app");
+  fs.mkdirSync(cacheDir);
+  fs.mkdirSync(workspace);
+  const adapter: FrameworkAdapter = {
+    id: "fake",
+    detect: () => ({ supported: true, version: "0" }),
+    routes: () => [],
+    startDev: async () => {
+      throw new Error("deferred");
+    },
+    mountPreviews: () => {},
+    previewPath: (key) => `/${key}`,
+    captureStyles: "",
+    generatedFiles: [],
+  };
+  const home = writeCapture(cacheDir, "old", "page:/", "page:/");
+  writeCapture(cacheDir, "old", "page://Statistics", "components/statistics.tsx#Statistics");
+  const previews = new PreviewService({ adapter, workspace, cacheDir, onChange: () => {} });
+  previews.load(model, "old");
+  previews.request(["page:/", "page://Statistics"]);
+  previews.load(model, "next", {}, "all", (id) => !id.startsWith("ds:"));
+  expect(previews.all()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ nodeId: "page:/", status: "ready", image: home, revision: "next", stale: true }),
+  ]));
+  previews.flush("app");
+  expect(previews.all().find((preview) => preview.nodeId === "page:/")).toEqual(expect.objectContaining({ status: "pending", image: home, revision: "next" }));
+  await previews.close();
+});

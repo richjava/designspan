@@ -1,7 +1,14 @@
+export type CanvasView = "app" | "design-system";
+
 export interface ViewState {
   expanded?: string[];
   collapsedVariations?: string[];
   viewport?: { x: number; y: number; zoom: number };
+  canvasView?: CanvasView;
+}
+
+export function savedCanvasView(value: unknown): CanvasView {
+  return value === "design-system" ? "design-system" : "app";
 }
 
 const key = (project: string) => `cockpit-view:${project}`;

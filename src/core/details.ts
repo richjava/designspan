@@ -16,7 +16,7 @@ export interface DeveloperDetails {
   diff: string;
   branches: { source: string; current: string };
   refs: { name: string; commit: string }[];
-  log: { summary: string; commit: string }[];
+  log: { id: number; summary: string; commit: string; current: boolean }[];
 }
 
 export function developerDetails(repo: Repo, store: Store, variations: VariationService, model: ArchitectureModel, id: string | null): DeveloperDetails {
@@ -39,7 +39,7 @@ export function developerDetails(repo: Repo, store: Store, variations: Variation
       { name: `refs/cockpit/${variations.line.id}/design`, commit: short(variations.line.current) },
       ...(target.kind === "variation" ? [{ name: `refs/cockpit/${variations.line.id}/variations/${target.id}`, commit: short(to) }] : []),
     ],
-    log: lineage(store, revisionId).map((revision) => ({ summary: revision.summary, commit: short(revision.commit) })),
+    log: lineage(store, revisionId).map((revision, index, list) => ({ id: revision.id, summary: revision.summary, commit: short(revision.commit), current: index === list.length - 1 })),
   };
 }
 

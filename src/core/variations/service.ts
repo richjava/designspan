@@ -6,6 +6,7 @@ import type { Repo } from "../../git/repo";
 import { MOUNTED, prepareEditWorkspace, scopedGeneratedFiles } from "../../git/workspace";
 import { historyNodeIds, nodesForSourceFile } from "../architecture/shared";
 import type { ArchitectureModel } from "../architecture/types";
+import { containerFiles, containersForFile, findContainer, flattenContainers, historyContainerIds, isDesignSystemId, type DesignSystemView } from "../design-system-types";
 import { gitLines } from "../platform";
 import type { DesignLine, Store } from "../state/store";
 import { openDesignLine, syncLineRefs } from "./design-line";
@@ -46,6 +47,7 @@ export interface VariationServiceOptions {
   root: string;
   generatedFiles?: string[];
   architecture: () => ArchitectureModel | undefined;
+  designSystem?: () => DesignSystemView | undefined;
   onChange?: () => void;
 }
 
@@ -53,7 +55,7 @@ const id = () => randomUUID().slice(0, 8);
 const SHARED_STYLE = /(^|\/)(globals?|theme|tokens|variables)\.(css|scss|sass|less)$|(^|\/)tailwind\.config\./;
 const TOKEN_MODULE = /(^|\/)(theme|tokens)\.(ts|js|mjs|cjs)$/;
 const DESIGN_SYSTEM_DIR = /(^|\/)((src\/)?components\/ui|(src\/)?design-system)\//;
-const DESIGN_SYSTEM_CONFIG = /(^|\/)(postcss\.config\.[cm]?[jt]s|components\.json)$/;
+const DESIGN_SYSTEM_CONFIG = /(^|\/)(postcss\.config\.[cm]?[jt]s|components\.json|design-system\.json)$/;
 
 export function isDesignSystemFile(file: string) {
   return SHARED_STYLE.test(file) || TOKEN_MODULE.test(file) || DESIGN_SYSTEM_DIR.test(file) || DESIGN_SYSTEM_CONFIG.test(file);
@@ -473,7 +475,7 @@ export class VariationService {
     const revision = this.store.revision(revisionId);
     const owner = target === DESIGN ? this.line.id : this.variation(target).id;
     if (!revision || revision.owner !== owner) throw new CockpitError("not-found", "That revision is no longer available.");
-    const nodeId = target === DESIGN ? (id && !id.startsWith("variation:") ? id : null) : this.variation(target).nodeId;
+    const nodeId = target === DESIGN ? this.selectedNodeId(id) : this.variation(target).nodeId;
     return { target, revision, nodeId };
   }
 
@@ -490,28 +492,64 @@ export class VariationService {
 
   private selectedNodeId(id: string | null) {
     if (!id || id.startsWith("variation:")) return null;
+    if (isDesignSystemId(id)) {
+      if (id === "ds:") return null;
+      const view = this.options.designSystem?.();
+      if (view && findContainer(view, id)) return id;
+      return this.options.architecture()?.nodes[id] ? id : null;
+    }
     const model = this.options.architecture();
     return model?.nodes[id] ? id : null;
   }
 
   private historyScope(id: string | null, nodeIds: string[] = []) {
-    const model = this.options.architecture();
     const nodeId = this.selectedNodeId(id);
-    if (model && nodeId) return historyNodeIds(model, nodeId);
+    if (nodeId && isDesignSystemId(nodeId)) {
+      const view = this.options.designSystem?.();
+      const ids = view ? historyContainerIds(view, nodeId) : [nodeId];
+      return this.relatedHistoryIds(ids.length ? ids : [nodeId]);
+    }
+    const model = this.options.architecture();
+    if (model && nodeId) return this.relatedHistoryIds(historyNodeIds(model, nodeId));
     return nodeIds;
   }
 
-  private revisionNodes(revision: Revision) {
-    if (revision.nodeId) return [revision.nodeId];
+  private relatedHistoryIds(ids: string[]) {
     const model = this.options.architecture();
-    if (!model || revision.previous === null) return [];
+    const view = this.options.designSystem?.();
+    const out = new Set(ids);
+    for (const id of ids) {
+      const source = model?.nodes[id]?.definition?.source.file;
+      if (source && view) {
+        for (const container of flattenContainers(view)) {
+          if (container.kind === "component" && (container.source === source || container.files.includes(source))) out.add(container.id);
+        }
+      }
+      const container = view ? findContainer(view, id) : null;
+      const librarySource = container?.kind === "component" ? (container.source ?? container.files[0]) : undefined;
+      if (librarySource && model) {
+        for (const node of Object.values(model.nodes)) {
+          if (node.definition?.source.file === librarySource) out.add(node.id);
+        }
+      }
+    }
+    return [...out];
+  }
+
+  private revisionNodes(revision: Revision) {
+    if (revision.nodeId) return this.relatedHistoryIds([revision.nodeId]);
+    const model = this.options.architecture();
+    const view = this.options.designSystem?.();
+    if ((!model && !view) || revision.previous === null) return [];
     const previous = this.store.revision(revision.previous);
     if (!previous) return [];
     const nodes = new Set<string>();
     for (const file of this.repo.changedFiles(previous.commit, revision.commit)) {
-      for (const nodeId of nodesForSourceFile(model, this.appSource(file))) nodes.add(nodeId);
+      const source = this.appSource(file);
+      if (model) for (const nodeId of nodesForSourceFile(model, source)) nodes.add(nodeId);
+      if (view) for (const containerId of containersForFile(view, source)) nodes.add(containerId);
     }
-    return [...nodes];
+    return this.relatedHistoryIds([...nodes]);
   }
 
   private revisionInScope(revision: Revision, scope: string[]) {
@@ -520,11 +558,14 @@ export class VariationService {
 
   private inScopeFiles(scope: string[]) {
     const model = this.options.architecture();
-    if (!model) return [];
+    const view = this.options.designSystem?.();
     const files = new Set<string>();
     for (const nodeId of scope) {
-      const file = model.nodes[nodeId]?.definition?.source.file;
+      const file = model?.nodes[nodeId]?.definition?.source.file;
       if (file) files.add(this.repo.repoFile(file));
+      const container = view ? findContainer(view, nodeId) : null;
+      if (!container) continue;
+      for (const item of containerFiles(container)) files.add(this.repo.repoFile(item));
     }
     return [...files];
   }

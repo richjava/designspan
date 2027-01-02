@@ -3,7 +3,7 @@ import { createColorScheme } from "@ui-sdk/core";
 import { Box, File, PanelLeftClose, RefreshCw, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BuildingEffect } from "../../components/BuildingEffect";
-import { Badge, Button, Checkbox, CheckboxGroup, Collapsible, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, Dialog, IconButton, Input, Kbd, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, OverflowLine, PanelHeader, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Switch, Textarea, TreeView } from "..";
+import { Badge, Button, Checkbox, CheckboxGroup, Collapsible, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, Dialog, IconButton, Input, Kbd, Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger, OverflowLine, PanelHeader, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, SegmentedControl, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, TreeView } from "..";
 
 const light = createColorScheme({ defaultValue: "light" });
 const dark = createColorScheme({ defaultValue: "dark" });
@@ -36,6 +36,22 @@ function Samples({ theme }: { theme: string }) {
             </div>
           ))}
         </div>
+      </Section>
+      <Section title="Table">
+        <Table label={`${theme} tokens`}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Token</TableHead>
+              <TableHead>Value</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell>accent</TableCell>
+              <TableCell>var(--accent)</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </Section>
       <Section title="Type">
         <p className="text-heading font-semibold">Heading</p>

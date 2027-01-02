@@ -74,6 +74,12 @@ This stage also completes the parts of MVP requirements that were limited in the
 | REQ_034 | Secondary states |
 | REQ_050 | Design-system context |
 | REQ_055 | Clean removal |
+| REQ_070 | App / Design system switch |
+| REQ_071 | Design-system configuration |
+| REQ_072 | Nested design-system containers, library led by used app components |
+| REQ_073 | Design-system setup and refresh, populating every node including the Component library |
+| REQ_074 | Chat scope for design-system containers |
+| REQ_075 | Agent work on the design system |
 
 **Exit:** A developer can move from the default state to responsive and interaction states in the same workflow.
 

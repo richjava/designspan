@@ -11,6 +11,8 @@ import { variationKey } from "../variations/types";
 import type { ActiveRequest, RequestHost } from "./types";
 import { optionalNodeState, parseNodeState } from "../variations/states";
 import { summariseDesignSystem } from "../design-system";
+import { loadDesignSystemView, summariseDesignSystemConfig } from "../design-system-canvas";
+import { findContainer } from "../design-system-types";
 
 const ASKED = /\b(choose|chose|go with|keep|pick|discard|remove|get rid|delete|reject)\b/i;
 const ARCHIVE = /\b(archive|archived)\b/i;
@@ -76,6 +78,8 @@ export class AgentOperations {
       project: { name: this.host.name, framework: this.host.framework, root: this.host.projectDir },
       design: { branch: this.host.variations.line.sourceBranch, pending: this.host.variations.state().pending },
       designSystem: summariseDesignSystem(this.host.designWorkspace()),
+      designSystemConfig: summariseDesignSystemConfig(this.host.designSystem?.() ?? loadDesignSystemView(this.host.designWorkspace())),
+      designSystemScope: request.scope.kind === "design-system" ? findContainer(this.host.designSystem?.() ?? loadDesignSystemView(this.host.designWorkspace()), request.scope.id) : undefined,
       nodes: Object.keys(model.nodes).length,
     };
   }
@@ -116,7 +120,11 @@ export class AgentOperations {
   private open(target: string, nodeId?: string) {
     const request = this.active();
     const id = this.target(target);
-    const node = nodeId ?? (id === DESIGN ? request.scope.nodeId : this.host.variations.variation(id).nodeId);
+    const scoped = id === DESIGN
+      ? (request.scope.nodeId ?? (request.scope.kind === "design-system" && request.scope.id !== "ds:" ? request.scope.id : null))
+      : this.host.variations.variation(id).nodeId;
+    const node = nodeId ?? scoped;
+    const focusId = node ?? (request.scope.kind === "design-system" ? request.scope.id : null);
     if (id === DESIGN && !request.designFrom) {
       request.designFrom = this.host.variations.line.current;
       request.designNodeId = node;
@@ -124,7 +132,7 @@ export class AgentOperations {
     const dir = this.host.variations.openEdit(id, node);
     request.opened.add(id);
     request.edited.add(id);
-    if (node) this.host.focus(variationKeySafe(id, node));
+    if (focusId) this.host.focus(id === DESIGN ? focusId : variationKeySafe(id, focusId));
     return { path: dir, target: id === DESIGN ? "design" : id };
   }
 
